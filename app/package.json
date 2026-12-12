@@ -25,6 +25,7 @@
     "expo-router": "57.0.14",
     "expo-secure-store": "57.0.1",
     "expo-sensors": "57.0.2",
+    "expo-splash-screen": "~57.0.12",
     "expo-sqlite": "57.0.1",
     "expo-status-bar": "57.0.1",
     "expo-updates": "~57.0.23",

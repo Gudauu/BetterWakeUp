@@ -31,7 +31,25 @@
       "expo-status-bar",
       "expo-secure-store",
       "expo-apple-authentication",
-      "expo-notifications"
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#fb923c"
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-light.png",
+          "backgroundColor": "#fb923c",
+          "imageWidth": 120,
+          "dark": {
+            "image": "./assets/splash-dark.png",
+            "backgroundColor": "#332e26"
+          }
+        }
+      ]
     ],
     "extra": {
       "apiBaseUrl": "https://v2lss2uehl656cxcweqxjezyxi0pvqxw.lambda-url.us-east-2.on.aws",
