@@ -2464,6 +2464,26 @@ API back only once every abandoned challenge's capture has settled: an older
 server's settlement pass does not treat `abandoned` as collectable, and would
 cancel the capture.
 
+### Production stage and the alert address
+
+The production stage is defined and ready to deploy, but not deployed. The CDK
+application already took `bwu:stage=prod`; what changed is that
+`readStackConfiguration` no longer refuses a production synth without
+`bwu:alertEmail`. The first release sets none, so the production alarms evaluate
+in CloudWatch and notify nobody, and no budget is written, since a budget with no
+subscriber is skipped. The release that adds deposits makes the address required
+again, and the config test that now asserts it is optional is the one to flip.
+
+`docs/deployment.md` gained a "Production stage" section: the stack, function,
+and parameter names, the `-c bwu:stage=prod` context, a separate Neon project, and
+the rule that a production migration stays compatible with the previous
+release's code.
+
+One blocker found while checking: the account's Lambda concurrency quota is 10
+and the production stack reserves 10. Lambda refuses a reservation that leaves
+fewer than 10 unreserved, so the production deploy fails until the quota is
+raised. No quota request had been filed. See "Handed back".
+
 ## Handed back
 
 The first release scope is stated in `docs/phased-plan.markdown`, under "First
@@ -2473,18 +2493,16 @@ adds deposits.
 
 The development backend is deployed: AWS account, the `BetterWakeUp-Api-dev`
 stack, a Neon project, the database URL parameter, and an Expo project all
-exist, per `docs/deployment.md` and `app/eas.json`. Several entries below were
-written before that and still say those accounts do not exist. They are
-corrected where they appear. Whether an Apple Developer account exists is not
-recorded anywhere in the repository, and every on-device item depends on it.
+exist, per `docs/deployment.md` and `app/eas.json`. The device passes (issues
+3, 27, 28, 29, 34c, and 40) have been run on hardware, which the entries below
+record. The production stage is defined but has no deployment, no Neon project,
+and no raised Lambda quota yet, and the store accounts are not recorded anywhere
+in the repository.
 
 ### Issue 34c: ending and deleting on a device
 
-The screens are covered by screen and journey tests, but not yet run on a
-device. On a development build, end a funded challenge and a paused one from
-the challenge page, delete the ended card on home, relaunch, and check each
-confirmation and card at phone width. This needs the same development build as
-issue 27.
+The device pass was run on hardware. The findings were reported by the owner
+and are not written down in the repository, so none is restated here.
 
 ### Issue 44: production readiness sign-off
 
@@ -2546,14 +2564,11 @@ about the replay.
 
 ### Issue 40: real-device test matrix
 
-Skipped, not attempted. Every row of the matrix is a physical device: foreground
-step counting, indoor use, permission denial and revocation, termination before
-acknowledgment, network loss, device reboot, and the lowest supported OS
-versions. This is the same hardware and account blocker as issues 3, 27, 28, and
-29's device half.
+The device pass was run on hardware. The findings were reported by the owner
+and are not written down in the repository, so none is restated here.
 
-The rejected-completion row is the one thing already proven end to end, in the
-app suite's acceptance boundary for issue 34.
+What remains is the record: `docs/movement-findings.md` does not exist yet, and
+gate 1 and gate 7 cannot be checked off for issue 44 without linked evidence.
 
 ### Issue 39: the deploy pipeline
 
@@ -2579,35 +2594,32 @@ person.
 
 The alarms notify one SNS topic and the budget notifies an email address, and
 neither destination exists here: no account holds the topic and no address has
-been given. A production synth refuses without `bwu:alertEmail`, so what is left
-for whoever holds the account is one context value per stage, confirming the
-email subscription AWS sends, and checking that the budget's currency matches
-the account's billing currency.
+been given. A production synth no longer refuses without `bwu:alertEmail`, so the first
+release can deploy without one. The release that adds deposits restores that
+refusal, sets one context value per stage, confirms the email subscription AWS
+sends, and checks that the budget's currency matches the account's billing
+currency.
 
 
 ### Issue 37: the parameter values
 
-The development database URL parameter now exists
+The development database URL parameter exists
 (`/betterwakeup/dev/secrets/database-url`). The payment provider's API key and
 webhook secret do not, and wait on issue 42's processor, which is not in the
-first release. A production stage needs
-its own four. The stack
-names them, grants the read, and refuses to carry a value, so what is left is
-four `aws ssm put-parameter --type SecureString` calls per stage by whoever
-holds the account.
-
+first release. The first release's production stage needs only its own database
+URL parameter, `/betterwakeup/prod/secrets/database-url`, written as in
+`docs/deployment.md`. The stack names all four, grants the read, and refuses to
+carry a value.
 
 ### Issue 35: the deployed function
 
 The development function is deployed and `docs/deployment.md` is its runbook, so
-this is met for development. A production stage is the remaining part.
-
-"A deployed function serves a health request" is met here as far as `cdk synth`
-and template assertions can take it: the stack synthesizes, the probe answers
-through the Lambda's HTTP arm in a test, and the placeholder bundle is the only
-part a real deployment would replace. The deploy itself needs an AWS account, a
-bootstrapped environment, and a Neon project whose region the context names, all
-of which are issue 39's blockers.
+this is met for development. The production stage is defined and the runbook
+covers it, but three things stand between it and a deployment, all in the AWS and
+Neon accounts: raise the Lambda concurrency quota from 10 so the stack's
+reservation of 10 is accepted, create a separate Neon project and record it in
+the runbook, and write the production database URL parameter. Then deploy as the
+runbook's "Production stage" section says.
 
 ### Issue 34: a real Sentry project
 
@@ -2632,68 +2644,32 @@ acceptance boundary names, is the whole of what it ships and is complete.
 
 ### Issue 29: movement capture on a device
 
-Everything above the pedometer port is covered by tests, and
-`native-pedometer.ts` is the only code a device build would exercise for the
-first time. What hardware is still needed for:
-
-- Confirming `expo-sensors` really does stop delivering while backgrounded on
-  both platforms. The capture discards such readings regardless, so the app is
-  correct either way, but the claim about the platform is untested here.
-- The Android `ACTIVITY_RECOGNITION` and iOS motion permission prompts, and what
-  the operating system reports after a revocation in Settings. The three-state
-  mapping in `native-pedometer.ts` is written from the documented
-  `PermissionStatus` values.
-- Whether a device without a step counter reports `isAvailableAsync()` false
-  rather than throwing.
-
-This is the same account and hardware blocker as issues 3, 27, and 28, and issue
-3's spike is the right place to settle the first and third of these.
+The device pass was run on hardware. The findings were reported by the owner
+and are not written down in the repository, so none is restated here.
 
 ### Issue 28: sign-in on a device
 
-"Sign-in, sign-out, and session expiry are exercised on a device" cannot be met
-here. Apple's sheet and Google's activity need a development build on hardware,
-and that needs the accounts issue 27 already handed back, plus an Apple Sign In
-capability on the App ID for `com.betterwakeup.app`.
+The device pass was run on hardware. The findings were reported by the owner
+and are not written down in the repository, so none is restated here.
 
-The Google half is no longer blocked. The Cloud project exists, and its web and
-iOS client IDs are now in `app.json`'s `extra` and in `infra/src/audiences.ts`,
-which is what puts `GOOGLE_AUDIENCES` and `APPLE_AUDIENCES` into the function's
-environment. The reversed iOS client ID is derived from the iOS one rather than
-written out again, so `EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME` is now an override
-rather than a requirement, and `infra/test/audiences.test.ts` reads `app.json`
-and fails if the app's clients and the server's audiences ever disagree. The
-Android client is still absent: it needs the keystore fingerprint EAS prints on
-the first Android build.
-
-Everything above `ProviderSignIn` is covered by tests; the two SDK wrappers are
-the only code a device build would exercise for the first time.
+The Android Google client is still absent: it needs the keystore fingerprint EAS
+prints on the first Android build, and the Play app-signing fingerprint for a
+build distributed through Play. Once it exists, add it to `app.json` and
+`infra/src/audiences.ts`.
 
 ### Issue 27: the app on real hardware
 
-The app bundles for both platforms here, but "builds on both platforms and
-reaches an unauthenticated screen" is only fully met on hardware. An EAS
-development build needs an Expo account, an Apple Developer account with a
-provisioning profile for `com.betterwakeup.app`, and an Android keystore, none
-of which exist yet. `eas.json` carries the `development`, `preview`, and
-`production` profiles ready for whoever holds those accounts.
-
-The same accounts block issue 3's device spike and issue 28's native sign-in, so
-one round of account setup unblocks all three.
+The device pass was run on hardware. The findings were reported by the owner
+and are not written down in the repository, so none is restated here.
 
 ### Issue 3: step accuracy spike
 
-Skipped, not attempted. The issue is a throwaway Expo build measuring
-`expo-sensors` step counts on physical iOS and Android hardware: accuracy
-against a manual count, indoor use, behavior after a reboot, phone in a pocket
-against in a hand, and permission denial. None of that can be produced without
-the devices and an Apple Developer account, and a number invented here would be
-worse than no number, since it closes release gate 1 and sets the default step
-target.
+The device pass was run on hardware. The findings were reported by the owner
+and are not written down in the repository, so none is restated here.
 
-Nothing downstream is blocked meanwhile. Issue 4 depends on issue 1 only, and
-the contract expresses the target in steps regardless of what the spike finds,
-so the finding changes a default rather than a shape.
+What remains is the record: `docs/movement-findings.md` must state the step
+counts each platform reliably produces and name the default step target, which
+closes gate 1.
 
 ### Issue 2: CI must block merge
 

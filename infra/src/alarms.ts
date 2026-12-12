@@ -245,10 +245,10 @@ export class OperationalAlarms extends Construct {
       displayName: "BetterWakeUp operational alerts",
     });
 
-    // Optional, and absent in development by design: the topic is the contract,
-    // and where it lands is an account decision. `readStackConfiguration`
-    // refuses a production synth without one, so the only deployment that can
-    // have unheard alarms is the one nobody is relying on.
+    // Optional in every stage: the topic is the contract, and where it lands is
+    // an account decision. The first release sets no address, so its alarms are
+    // visible in the console and unheard. The release that adds deposits has to
+    // require one again.
     if (configuration.alertEmail !== undefined) {
       this.topic.addSubscription(new subscriptions.EmailSubscription(configuration.alertEmail));
     }

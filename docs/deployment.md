@@ -1,7 +1,8 @@
 # Development backend deployment
 
 This runbook deploys the development API to AWS and points it at the active
-Neon database. It does not deploy the Expo app or the production environment.
+Neon database. It does not deploy the Expo app. The production stage follows the
+same steps with the differences under "Production stage" at the end.
 
 Run it from the repository root. Stop if any identity, diff, migration, or
 probe does not match the expected result. Never paste or print the database URL.
@@ -205,6 +206,74 @@ git status --short
 
 The final `git status` must be empty. Build output belongs in `/tmp`; never add a
 Lambda bundle or decrypted connection string to the repository.
+
+## Production stage
+
+The first release ships from its own stage, `prod`, so the development stage
+stays free to migrate and deploy at any time. Everything above applies with
+these differences. Production holds real users' data, so the permission to
+deploy without asking that covers development does not extend here.
+
+| Item | Development | Production |
+| --- | --- | --- |
+| CloudFormation stack | `BetterWakeUp-Api-dev` | `BetterWakeUp-Api-prod` |
+| Lambda function | `betterwakeup-api-dev` | `betterwakeup-api-prod` |
+| Database parameter | `/betterwakeup/dev/secrets/database-url` | `/betterwakeup/prod/secrets/database-url` |
+| CDK context | `bwu:stage=dev` (the `cdk.json` default) | `-c bwu:stage=prod` on every `cdk` command |
+| Log group | deleted with the stack | retained when the stack is deleted |
+| Reserved concurrency | none | 10 (`LAMBDA_RESERVED_CONCURRENCY`) |
+
+The API URL and the Neon project for production are recorded in the table
+below once they exist. Until then they are unknown, and nothing else in the
+repository should name them.
+
+| Item | Value |
+| --- | --- |
+| API URL | not deployed yet |
+| Neon project | not created yet |
+
+### One-time setup
+
+1. **Raise the Lambda concurrency quota.** A new account's quota is 10, and
+   Lambda refuses to reserve capacity unless 10 stay unreserved, so the
+   production stack cannot deploy at 10. Request a higher value for
+   `Concurrent executions` (quota code `L-B99A9384`) in Service Quotas for
+   `us-east-2`, and wait for it to be granted before deploying:
+
+   ```sh
+   aws lambda get-account-settings --region us-east-2 --query 'AccountLimit.ConcurrentExecutions'
+   ```
+
+   The deployment may go ahead once this prints at least 20.
+2. **Create a separate Neon project for production**, in `aws-us-east-2`, with
+   its own role and password. A project of its own rather than a branch of the
+   development one keeps the credentials, compute, and restore points apart.
+   Record its project ID in the table above.
+3. **Do not set `bwu:alertEmail`.** The first release has no alert address, so
+   the alarms exist and evaluate in CloudWatch but notify nobody, and no budget
+   is created. Check the alarms in the console after a release. The release that
+   adds deposits requires an address again.
+
+### Each deployment
+
+Follow steps 1 to 8 above, substituting the production values from the table:
+
+- Step 2 uses the production Neon project's ID and role.
+- Step 3 writes `/betterwakeup/prod/secrets/database-url`.
+- Step 4 runs against the production database. Migrate before deploying code
+  that expects the schema, and keep every migration backward compatible with the
+  previous release's code until that code is retired, because a store release
+  cannot be rolled back on a user's phone.
+- Step 6 passes `-c bwu:stage=prod` to both `cdk diff` and `cdk deploy`, and
+  names `BetterWakeUp-Api-prod`. The first diff creates the whole stack, so
+  review it as a creation. Later diffs must change only the Lambda `Code` asset.
+- Step 7 uses the production URL and `betterwakeup-api-prod`. The authenticated
+  probe needs a production build of the app, or a development build pointed at
+  the production URL, since `/health` does not open the database.
+
+Production has no payment provider, so the payment parameters
+(`payment-provider-api-key` and `payment-webhook-secret`) stay unset, and the
+funding and webhook routes are not mounted.
 
 ## Failure handling
 

@@ -53,10 +53,11 @@ export interface StackConfiguration {
   /**
    * Where alarms and budget notifications are delivered.
    *
-   * Optional in development, where the alarms exist to be asserted rather than
-   * answered, and required in production: a production stack whose alarms and
-   * budget notify nobody is worse than one with neither, because the template
-   * says somebody is watching.
+   * Optional in every stage. The first release sets none, so its alarms
+   * evaluate and show in the console but notify nobody, and no budget is
+   * created, since a budget exists only to email someone. The release that adds
+   * deposits makes this required again, because an unsecured deposit or an
+   * uncollected forfeit has to reach a person.
    */
   readonly alertEmail: string | undefined;
   /** The monthly spend, in whole dollars, the budget notifies about. */
@@ -129,14 +130,6 @@ export function readStackConfiguration(
   const alertEmail = readString(context, CONTEXT_KEYS.alertEmail);
   if (alertEmail !== undefined && !alertEmail.includes("@")) {
     throw new Error(`Context ${CONTEXT_KEYS.alertEmail} must be an email address.`);
-  }
-  if (alertEmail === undefined && stage === "prod") {
-    // Refused rather than defaulted. Every alarm in this application notifies
-    // one topic, and a topic with no subscription is a stack that looks
-    // observed and is not.
-    throw new Error(
-      `Context ${CONTEXT_KEYS.alertEmail} is required for prod: alarms and the budget must reach somebody.`,
-    );
   }
 
   return {

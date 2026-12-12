@@ -56,6 +56,7 @@ Start issue 3 first, since it has the longest lead time.
 Run the on-device passes (issues 3, 27, 28, 29, 34c, 40) as soon as an Apple Developer account and a development build exist.
 Submit the TestFlight external build (43a) as soon as the app is complete, since a store objection would change the product.
 A production stage and a first production deploy come after the dev backend has been walked on a device.
+`docs/deployment.md` carries the production runbook.
 
 Until the first release ships, the development backend has no customers and holds no data worth keeping.
 Any server change may be migrated and deployed to it at once, following `docs/deployment.md`, without asking first.

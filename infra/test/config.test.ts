@@ -69,15 +69,14 @@ describe("stack configuration", () => {
     );
   });
 
-  it("refuses a production stack whose alarms would reach nobody", () => {
-    expect(() =>
-      read({ [CONTEXT_KEYS.stage]: "prod", [CONTEXT_KEYS.region]: "us-east-1" }),
-    ).toThrow(/bwu:alertEmail/);
-    // Development is allowed to be unattended: its alarms exist to be
-    // asserted rather than answered.
-    expect(
-      read({ [CONTEXT_KEYS.stage]: "dev", [CONTEXT_KEYS.region]: "us-east-1" }).alertEmail,
-    ).toBeUndefined();
+  it("allows any stage without an alert address", () => {
+    // The first release sets none. The release that adds deposits restores the
+    // production requirement, and this test is the one to flip then.
+    for (const stage of ["dev", "prod"]) {
+      expect(
+        read({ [CONTEXT_KEYS.stage]: stage, [CONTEXT_KEYS.region]: "us-east-1" }).alertEmail,
+      ).toBeUndefined();
+    }
   });
 
   it("refuses an alert address that is not one", () => {
