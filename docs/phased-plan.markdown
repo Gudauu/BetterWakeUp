@@ -41,7 +41,7 @@ Left out of the first release:
 
 Added for the first release:
 
-- Issue 42b caps the funded duration at 90 calendar days, which limits how long a saved card waits before it may be charged.
+- Issue 42b caps the funded duration at 30 calendar days, which limits how long a saved card waits before it may be charged.
 - Issue 42c changes funding from placing a hold to saving and verifying the card.
 
 Order of work.
@@ -564,8 +564,8 @@ It does not prove a card still works weeks later, which the cap and production d
 
 ### 42b. First release funded duration cap
 **Depends on:** 42.
-Lower the funded maximum duration from 365 days to 90 calendar days, measured from funding to the projected end date.
-The number is a decision for the first release, not a measurement: 90 days covers roughly a 90-task challenge on a daily schedule.
+Lower the funded maximum duration from 365 days to 30 calendar days, measured from funding to the projected end date.
+The number is a decision for the first release, not a measurement: 30 days is the longest the first release offers, which fits 30 tasks on a daily schedule and roughly 21 on Monday through Friday.
 With no hold, it also bounds how long a saved card waits before it may be charged, and issue 42a' records how that gap relates to declines.
 The number is open to lowering if declines at the end of a long challenge are higher than the business accepts.
 The rule's owner is `docs/product.md`, "Maximum duration", and that section changes with this issue.

@@ -59,7 +59,10 @@ A commitment means something without money behind it, and someone should be able
 
 ### Maximum duration
 
-A challenge with a deposit is rejected at creation if its projected end date falls more than 90 days after funding.
+A challenge with a deposit is rejected at creation if its projected end date falls more than 30 days after funding.
+The required task count is free, so what fits depends on the schedule: up to 30 tasks on a daily schedule, and roughly 21 on Monday through Friday.
+A longer plan is still available at zero stake.
+The app shows the projected end date and refuses a funded configuration that does not fit.
 
 The first release saves a card at funding and charges it only if the challenge fails, with no hold in between.
 The longer the gap between saving the card and charging it, the likelier the charge is to fail, because the card may be replaced or the money spent.

@@ -1364,7 +1364,7 @@ Materialize scheduled task rows with UTC instants for:
 
 ### Maximum duration
 
-Reject a funded challenge at creation whose projected end date falls more than 90 days after funding.
+Reject a funded challenge at creation whose projected end date falls more than 30 days after funding.
 
 The rule does not apply to a zero deposit challenge, which has no authorization to maintain.
 
