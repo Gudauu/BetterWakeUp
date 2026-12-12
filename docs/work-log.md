@@ -2466,6 +2466,17 @@ cancel the capture.
 
 ## Handed back
 
+The first release scope is stated in `docs/phased-plan.markdown`, under "First
+release scope". Entries below marked "Not in the first release" are deferred
+there and need nobody until the scope changes.
+
+The development backend is deployed: AWS account, the `BetterWakeUp-Api-dev`
+stack, a Neon project, the database URL parameter, and an Expo project all
+exist, per `docs/deployment.md` and `app/eas.json`. Several entries below were
+written before that and still say those accounts do not exist. They are
+corrected where they appear. Whether an Apple Developer account exists is not
+recorded anywhere in the repository, and every on-device item depends on it.
+
 ### Issue 34c: ending and deleting on a device
 
 The screens are covered by screen and journey tests, but not yet run on a
@@ -2497,7 +2508,8 @@ zero deposit path, which never reaches the payment provider at all.
 
 ### Issue 42a: long-horizon authorization proof
 
-Skipped, not attempted. Authorizing a real card and keeping it renewed across a
+Skipped, not attempted. For the first release it runs over the funded duration
+cap that issue 42b sets, not over a year. Authorizing a real card and keeping it renewed across a
 full length challenge needs the processor issue 42 hands back, a real card, and
 the length of a challenge in wall-clock time. The numbers it produces, how often
 extended authorization is granted and how often renewals decline, are the
@@ -2518,8 +2530,9 @@ counsel would be asked to approve.
 
 ### Issue 41: backup and recovery drill
 
-Skipped, not attempted. Restoring a Neon backup into a scratch environment needs
-the Neon project and the deployed environment issue 39 hands back. The sweep
+Skipped, not attempted, and still a gate for real deposits. The Neon project and
+a deployed environment now exist, so a restore into a scratch Neon branch is
+possible. It is the smallest drill that closes gate 6. The sweep
 backlog it would be replayed against is idempotent and tested as such against a
 real database, so what the drill adds is evidence about the restore rather than
 about the replay.
@@ -2537,10 +2550,13 @@ app suite's acceptance boundary for issue 34.
 
 ### Issue 39: the deploy pipeline
 
-Skipped, not attempted. The acceptance boundary is that a merge to the default
-branch deploys development end to end, which needs an AWS account, deployment
-credentials in the repository, and a Neon project. There is also still no `git
-remote`, so there is no repository for a workflow to run in.
+Not in the first release. The first release deploys by hand from
+`docs/deployment.md`, which deploys the development stage today and needs a
+production stage and a paid Neon plan added before real deposits.
+
+The acceptance boundary is that a merge to the default branch deploys
+development end to end, which needs deployment credentials in the repository.
+The AWS account, the Neon project, and the GitHub repository now exist.
 
 What the pipeline needs from this repository exists: `cdk synth` runs from a
 clean checkout, `bwu:codeAssetPath` takes a real bundle in place of the
@@ -2548,6 +2564,9 @@ placeholder, and the migration step is the same `drizzle` command the test
 harness already runs.
 
 ### Issue 38: the alert address and the budget
+
+Still needed for the first release: once money moves, an unsecured deposit or an
+uncollected forfeit has to reach a person.
 
 The alarms notify one SNS topic and the budget notifies an email address, and
 neither destination exists here: no account holds the topic and no address has
@@ -2559,16 +2578,19 @@ the account's billing currency.
 
 ### Issue 37: the parameter values
 
-The four SecureString parameters cannot be created here. They need an AWS
-account to hold them, and three of the four values do not exist yet: the Neon
-connection string waits on the project issue 39 provisions, and the payment
-provider's API key and webhook secret wait on issue 42's processor. The stack
+The development database URL parameter now exists
+(`/betterwakeup/dev/secrets/database-url`). The payment provider's API key and
+webhook secret do not, and wait on issue 42's processor. A production stage needs
+its own four. The stack
 names them, grants the read, and refuses to carry a value, so what is left is
 four `aws ssm put-parameter --type SecureString` calls per stage by whoever
 holds the account.
 
 
 ### Issue 35: the deployed function
+
+The development function is deployed and `docs/deployment.md` is its runbook, so
+this is met for development. A production stage is the remaining part.
 
 "A deployed function serves a health request" is met here as far as `cdk synth`
 and template assertions can take it: the stack synthesizes, the probe answers
@@ -2578,6 +2600,8 @@ bootstrapped environment, and a Neon project whose region the context names, all
 of which are issue 39's blockers.
 
 ### Issue 34: a real Sentry project
+
+Not in the first release.
 
 A report is asserted here as the exact payload that would have left the device,
 which is as far as this can be taken without an account. "Appears in Sentry"
@@ -2663,11 +2687,11 @@ so the finding changes a default rather than a shape.
 ### Issue 2: CI must block merge
 
 The workflow file cannot make itself required. Someone with repository admin
-needs to add a branch protection or ruleset entry on `main` requiring the
-`Lint, typecheck, and test` and `Commit messages` checks, and there is no `git
-remote` configured yet, so the repository does not exist on GitHub to configure.
-Until that is done, issue 2's acceptance boundary is met in the "CI runs on
-pull requests" half only.
+needs to add a branch protection or ruleset entry on the default branch
+requiring the `Lint, typecheck, and test` and `Commit messages` checks. The
+repository now exists on GitHub, and whether that entry has been added is not
+recorded here. Until it is, issue 2's acceptance boundary is met in the "CI runs
+on pull requests" half only.
 
 Note also that the orchestrator's own commits on this branch do not satisfy the
 commitlint rules. They are automation artifacts, not authored commits, so
