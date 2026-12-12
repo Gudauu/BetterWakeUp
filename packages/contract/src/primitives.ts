@@ -15,10 +15,10 @@ export const IDEMPOTENCY_HEADER = "idempotency-key";
 export const MINIMUM_FUNDED_DEPOSIT_MINOR_UNITS = 100;
 
 /**
- * A funded challenge's projected end date may not fall further than this past
- * funding. This is the whole length of a funded challenge in the first release,
- * and the number the disclosed policy, the projection, and the funding refusal
- * all read.
+ * A challenge's projected end date may not fall further than this past the day
+ * it starts. It is the whole length of any challenge in the first release, and
+ * the number the disclosed policy, the projection, creation, and the funding
+ * refusal all read. It is a first release choice and not a technical limit.
  */
 export const MAXIMUM_CHALLENGE_DURATION_DAYS = 30;
 

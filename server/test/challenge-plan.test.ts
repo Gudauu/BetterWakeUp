@@ -103,16 +103,22 @@ describe("the maximum duration rule", () => {
     expect(projection.withinMaximumDuration).toBe(false);
   });
 
-  it("holds the same configuration within the maximum when nothing is deposited", () => {
-    const { projection } = planChallenge(
-      configuration({ requiredTaskCount: 31, deposit: { amount: 0, currency: "USD" } }),
+  it("holds a zero deposit challenge to the same maximum", () => {
+    const zero = { amount: 0, currency: "USD" } as const;
+    const atBound = planChallenge(
+      configuration({ requiredTaskCount: 30, deposit: zero }),
+      STARTING_AT,
+    );
+    const pastBound = planChallenge(
+      configuration({ requiredTaskCount: 31, deposit: zero }),
       STARTING_AT,
     );
 
-    // The cap bounds how long a saved card waits before it may be charged.
-    // A zero deposit challenge has no card, so the same schedule is fine.
-    expect(projection.projectedEndDate).toBe("2026-02-04");
-    expect(projection.withinMaximumDuration).toBe(true);
+    // The first release caps every challenge at the same length, so having no
+    // deposit does not exempt a schedule from it.
+    expect(atBound.projection.withinMaximumDuration).toBe(true);
+    expect(pastBound.projection.projectedEndDate).toBe("2026-02-04");
+    expect(pastBound.projection.withinMaximumDuration).toBe(false);
   });
 });
 

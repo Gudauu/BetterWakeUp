@@ -39,6 +39,11 @@ The app derives upcoming task dates and an expected end date from the required t
 
 ### Deposit amounts
 
+> **Not in the first release: deposits.**
+> Every challenge in the first release has no deposit, and the app offers no way to set one.
+> The rules below are the ones a later release resumes when deposits return.
+> See `docs/phased-plan.markdown`, "First release scope".
+
 A deposit is either nothing at all, or at least $1. There is nothing in between, and no upper limit.
 
 The gap is not a product preference.
@@ -49,27 +54,24 @@ Anyone who wants the lowest possible stake should take no stake, which is a supp
 It is not a $0 charge, it is the absence of a charge: no authorization, no saved card, no renewal, no settlement.
 Every other part of the product behaves identically, so this is one branch at the payment boundary rather than a separate kind of challenge.
 
-Two product rules are scoped to funded challenges:
+One product rule is scoped to funded challenges:
 
-- The maximum duration, since there is no saved card to charge and no gap to bound.
-- Emergency Recovery, which is neither offered nor consumed, because there is nothing to recover and a once-in-a-lifetime allowance should not be spendable on a challenge that costs nothing to fail.
+- Emergency Recovery, which is neither offered nor consumed, because there is nothing to recover and a once-in-a-lifetime allowance should not be spendable on a challenge that costs nothing to fail. With no deposits in the first release, it is never offered.
 
 Running a challenge at zero stake is worth doing on its own.
 A commitment means something without money behind it, and someone should be able to run a week and see how the product behaves before deciding to fund one.
 
 ### Maximum duration
 
-A challenge with a deposit is rejected at creation if its projected end date falls more than 30 days after funding.
+A challenge is rejected at creation if its projected end date falls more than 30 days after the day it starts.
 The required task count is free, so what fits depends on the schedule: up to 30 tasks on a daily schedule, and roughly 21 on Monday through Friday.
-A longer plan is still available at zero stake.
-The app shows the projected end date and refuses a funded configuration that does not fit.
+The app shows the projected end date and refuses a configuration that does not fit.
 
-The first release saves a card at funding and charges it only if the challenge fails, with no hold in between.
-The longer the gap between saving the card and charging it, the likelier the charge is to fail, because the card may be replaced or the money spent.
-The cap limits that gap.
-It is a product choice and not a technical boundary, and a later release that adds holds and renewal may lengthen it.
+The first release applies the limit to every challenge, since none has a deposit.
+It is a product choice and not a technical boundary.
+A later release that adds deposits decides what the limit on a funded challenge is, and whether it differs from this one.
 
-The limit is on the plan, and it is the only bound on a funded challenge's length in the first release.
+The limit is on the plan, and it is the only bound on a challenge's length in the first release.
 Pausing is not in the first release, so nothing extends a challenge past its projected end date.
 
 ## Core Flow
@@ -77,13 +79,13 @@ Pausing is not in the first release, so nothing extends a challenge past its pro
 An account may hold one active challenge at a time.
 
 Setting up a challenge is one sitting.
-Nothing is saved until the deposit is authorized, so leaving the app partway through discards the configuration.
+Nothing is saved until the challenge starts, so leaving the app partway through discards the configuration.
 
 1. User configures the challenge and reviews the projected end date.
-2. User commits the deposit. The card is saved and verified, and no money is reserved or charged. A user who set no deposit skips this step and the challenge starts at once.
+2. User commits the deposit. Not in the first release: no challenge has a deposit, so this step is skipped and the challenge starts at once.
 3. On every active task day, the user opens the app and keeps it open until both daily checks pass.
 4. All required task days pass both checks, so nothing was ever charged.
-5. Either check is missing at a deadline, so the challenge ends. If the account still holds its Emergency Recovery, nothing is charged while that offer stands. Otherwise the deposit is charged and forfeited.
+5. Either check is missing at a deadline, so the challenge ends. With a deposit, which the first release does not offer: if the account still holds its Emergency Recovery, nothing is charged while that offer stands, and otherwise the deposit is charged and forfeited.
 
 It is all or nothing. There is no partial forfeit.
 Ending a challenge early is a way to fail it, not a way out of the stake; see [Ending a Challenge Early](#ending-a-challenge-early).
@@ -221,8 +223,10 @@ The rules for changing time zone mid-challenge must be shown before the user sta
 
 ## Deposit and Forfeiture
 
-> **First release: no hold, no renewal.** The first release does not place a hold, so the rest of this section describes a later release where it says hold or renewal.
-> When the challenge is funded the card is saved and verified, and no money is reserved or charged.
+> **Not in the first release.** The first release has no deposits, so nothing in this section applies to it.
+> A later release that adds deposits chooses its funding model again: a hold as described below, or the saved card described next.
+>
+> The saved-card option, with no hold: when the challenge is funded the card is saved and verified, and no money is reserved or charged.
 > A forfeit is collected by charging that saved card at the moment the challenge fails.
 > A successful user is never charged, and there is nothing to release.
 > The user can spend the money meanwhile, and the card can be cancelled, so a charge can be declined.
@@ -239,7 +243,7 @@ The deposit is only ever collected from someone who fails.
 
 ### Keeping the hold alive
 
-> Not in the first release. There is no hold to keep alive.
+> Not in the first release, which has no deposits and so no hold to keep alive.
 
 Card holds expire, typically after 7 to 30 days depending on the card, so the app renews the hold for as long as the challenge runs.
 
@@ -266,6 +270,9 @@ Because the pledge is a public claim rather than a mechanism, it has to stay tru
 Publish the policy, publish what was actually given, and change the stated share by announcement rather than quietly.
 
 ## Grace Recovery
+
+> Not in the first release. Emergency Recovery applies only to challenges with a deposit, and the first release has none, so it is never offered.
+> The code stays until a later release adds deposits.
 
 Each account receives exactly one lifetime Emergency Recovery, which never replenishes.
 

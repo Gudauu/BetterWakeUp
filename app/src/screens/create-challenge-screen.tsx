@@ -47,6 +47,7 @@ import {
   DEPOSIT_CURRENCY,
   type DraftReadiness,
   draftReducer,
+  FUNDED_CHALLENGES_OFFERED,
   formatMoney,
   readinessOf,
   WEEKDAY_ORDER,
@@ -196,6 +197,12 @@ export interface CreateChallengeScreenProps {
    * refused motion permission.
    */
   readonly settings?: SettingsLauncher;
+  /**
+   * Whether the deposit field is drawn. It follows what the release offers, so
+   * a build passes nothing; tests of the funded path, which stays built for a
+   * later release, switch it on.
+   */
+  readonly fundedChallengesOffered?: boolean;
 }
 
 export function CreateChallengeScreen({
@@ -207,6 +214,7 @@ export function CreateChallengeScreen({
   movementDevice,
   settings,
   now,
+  fundedChallengesOffered = FUNDED_CHALLENGES_OFFERED,
 }: CreateChallengeScreenProps) {
   const { api } = useSession();
   // Read on a timer rather than once, because how long is left on the first
@@ -273,9 +281,10 @@ export function CreateChallengeScreen({
   };
   const funded = draft.depositMinorUnits > 0;
   const projection = projectionState.status === "projected" ? projectionState.projection : null;
-  // The maximum duration is the server's answer, not the app's, so the action
-  // waits for a projection before it is offered on a funded challenge.
-  const withinDuration = !funded || projection?.withinMaximumDuration === true;
+  // The maximum duration is the server's answer, not the app's. A funded
+  // challenge waits for a projection before its action is offered; any other
+  // may start without one, and the server applies the same rule on creation.
+  const withinDuration = projection === null ? !funded : projection.withinMaximumDuration;
   const applicable = disclosuresFor(draft.depositMinorUnits);
   // The one number the summary was missing: the time the first morning is
   // actually due, and how soon that is from the moment being read.
@@ -746,15 +755,21 @@ export function CreateChallengeScreen({
 
       <Card>
         <SectionTitle title="What's at stake" step={3} />
-        <DepositField
-          minorUnits={draft.depositMinorUnits}
-          onChange={(minorUnits) => {
-            setDepositReadable(minorUnits !== null);
-            if (minorUnits !== null) {
-              dispatch({ type: "setDeposit", minorUnits });
-            }
-          }}
-        />
+        {fundedChallengesOffered ? (
+          <DepositField
+            minorUnits={draft.depositMinorUnits}
+            onChange={(minorUnits) => {
+              setDepositReadable(minorUnits !== null);
+              if (minorUnits !== null) {
+                dispatch({ type: "setDeposit", minorUnits });
+              }
+            }}
+          />
+        ) : (
+          <AppText variant="small" tone="muted" testID="no-deposit-offered">
+            Nothing but the habit. Challenges in this version carry no deposit.
+          </AppText>
+        )}
         {readiness.configuration.ok ? null : (
           <Banner tone="warning" testID="configuration-problems">
             {readiness.configuration.problems.map((problem) => (
@@ -846,7 +861,7 @@ export function CreateChallengeScreen({
             </AppText>
           </Banner>
         )}
-        {funded && projection !== null && !projection.withinMaximumDuration ? (
+        {projection !== null && !projection.withinMaximumDuration ? (
           <Banner tone="danger" testID="maximum-duration">
             <AppText variant="small" tone="danger" accessibilityRole="alert">
               {maximumDurationSentence(MAXIMUM_CHALLENGE_DURATION_DAYS)}

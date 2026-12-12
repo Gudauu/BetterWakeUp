@@ -58,7 +58,7 @@ const FAILURE_LEAD = "The challenge could not be created.";
 const GENERIC_MESSAGE = tryAgainMessage(FAILURE_LEAD);
 
 export function maximumDurationSentence(days: number): string {
-  return `A challenge with a deposit has to finish within ${days} days of funding. Shorten it, add active days, or run it with no deposit.`;
+  return `A challenge has to finish within ${days} days of starting. Shorten it or add active days.`;
 }
 
 export interface StartChallengeInput {
@@ -68,7 +68,8 @@ export interface StartChallengeInput {
    * The server's projection for this exact configuration, or null when none
    * has come back yet. A funded challenge cannot start without one, because
    * the projected end date is both what the user was shown and what the
-   * maximum duration rule is measured against.
+   * maximum duration rule is measured against. Any other challenge may start
+   * without one, since the server applies the same rule when it creates it.
    */
   readonly projection: CreateProjectionResponse | null;
 }
@@ -89,10 +90,10 @@ export async function startChallenge(input: StartChallengeInput): Promise<StartC
   }
 
   const funded = draft.depositMinorUnits > 0;
-  if (funded && reasons.length === 0) {
-    if (projection === null) {
+  if (reasons.length === 0) {
+    if (funded && projection === null) {
       reasons.push("Wait for the projected end date before depositing.");
-    } else if (!projection.withinMaximumDuration) {
+    } else if (projection !== null && !projection.withinMaximumDuration) {
       reasons.push(maximumDurationSentence(MAXIMUM_CHALLENGE_DURATION_DAYS));
     }
   }

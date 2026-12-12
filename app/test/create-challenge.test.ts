@@ -90,12 +90,27 @@ describe("the zero deposit path", () => {
     });
   });
 
-  it("does not need a projection, since the maximum duration is a funded rule", async () => {
+  it("does not need a projection, since the server applies the maximum duration on creation", async () => {
     const api = fakeApi();
 
     const outcome = await startChallenge({ api, draft: readyDraft(), projection: null });
 
     expect(outcome.status).toBe("created");
+  });
+
+  it("will not start when the plan runs past the maximum duration", async () => {
+    const api = fakeApi();
+
+    const outcome = await startChallenge({
+      api,
+      draft: readyDraft(),
+      projection: { ...PROJECTION, withinMaximumDuration: false },
+    });
+
+    expect(outcome.status === "blocked" && outcome.reasons.join(" ")).toContain(
+      String(MAXIMUM_CHALLENGE_DURATION_DAYS),
+    );
+    expect(api.calls).toHaveLength(0);
   });
 });
 
@@ -131,20 +146,6 @@ describe("the funded path", () => {
       String(MAXIMUM_CHALLENGE_DURATION_DAYS),
     );
     expect(api.calls).toHaveLength(0);
-  });
-
-  it("lets the same schedule run with no deposit", async () => {
-    // The maximum duration bounds how long a saved card waits before it may be
-    // charged, and a challenge with no deposit has no card.
-    const api = fakeApi();
-
-    const outcome = await startChallenge({
-      api,
-      draft: readyDraft(),
-      projection: { ...PROJECTION, withinMaximumDuration: false },
-    });
-
-    expect(outcome.status).toBe("created");
   });
 });
 

@@ -7,7 +7,10 @@
  * completion path, the pause path, and the sweep act on exists from here, and
  * none of it has to wait for money.
  *
- * The command refuses any non-zero deposit with `zero_deposit_required`, which
+ * The command refuses a schedule that runs past the maximum duration with
+ * `maximum_duration_exceeded`, because the first release caps every challenge.
+ *
+ * It also refuses any non-zero deposit with `zero_deposit_required`, which
  * is not a stopgap: `POST /challenges` is the unfunded door for good. A funded
  * configuration has to go through `POST /challenges/funding-intents`, because
  * the challenge must not exist until the provider says the authorization
@@ -59,6 +62,12 @@ export async function createChallenge(
 
   const startingAt = (deps.now ?? (() => new Date()))();
   const plan = planChallenge(command.configuration, startingAt);
+  if (!plan.projection.withinMaximumDuration) {
+    throw new AppError(
+      "maximum_duration_exceeded",
+      "This schedule ends further ahead than the longest challenge allows.",
+    );
+  }
 
   const outcome = await runIdempotent(
     deps.db,

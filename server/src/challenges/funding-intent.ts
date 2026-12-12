@@ -68,7 +68,7 @@ export async function createFundingIntent(
   if (!plan.projection.withinMaximumDuration) {
     throw new AppError(
       "maximum_duration_exceeded",
-      "This schedule ends further ahead than an authorization can be kept alive.",
+      "This schedule ends further ahead than the longest challenge allows.",
     );
   }
 

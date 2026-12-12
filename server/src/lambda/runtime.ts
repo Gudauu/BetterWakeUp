@@ -56,9 +56,11 @@ async function composeRuntime(): Promise<RuntimeHandler> {
   const verifier = createProviderTokenVerifier({ providers: auth.providers });
   const sessionGate = createSessionGate({ db: database.db, sessionSecret: auth.sessionSecret });
   const rateLimiter = createRateLimiter({ db: database.db });
-  // No payment provider is supplied yet. The handler set therefore mounts
-  // every endpoint the app can call except the two funded doors, which stay
-  // absent rather than pretending Stripe is wired.
+  // No payment provider is supplied, on purpose: the first release offers
+  // challenges with no deposit only (see `docs/phased-plan.markdown`, "First
+  // release scope"). The handler set therefore mounts every endpoint the app
+  // can call except the two funded doors, which stay absent. Supplying a
+  // provider here is what a later release does to turn real deposits on.
   const handlers = createHandlerSet({
     db: database.db,
     verifier,

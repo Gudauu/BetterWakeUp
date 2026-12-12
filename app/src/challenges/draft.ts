@@ -35,6 +35,16 @@ import {
  */
 export const DEPOSIT_CURRENCY = "USD";
 
+/**
+ * Whether the app lets a user stake a deposit.
+ *
+ * The first release offers challenges with no deposit only: the deposit field
+ * is not drawn and the draft stays at nothing. The funded path stays built and
+ * tested behind this switch so a later release can turn it on. The scope is
+ * stated in `docs/phased-plan.markdown`, "First release scope".
+ */
+export const FUNDED_CHALLENGES_OFFERED = false;
+
 /** Monday first, which is how the weekly schedule reads to a user. */
 export const WEEKDAY_ORDER: readonly Weekday[] = [
   "monday",

@@ -100,21 +100,19 @@ export function planChallenge(
 }
 
 /**
- * Whether a funded challenge with this configuration would end inside the
- * maximum duration.
+ * Whether a challenge with this configuration would end inside the maximum
+ * duration.
  *
- * Always true for a zero deposit challenge: the rule bounds how long a funded
- * deposit stays exposed, and a zero deposit challenge has none. The
- * span is measured in calendar days in the challenge's own zone, from the day
- * the money would be taken to the day the last task falls on, so it does not
- * change because a transition made one of those days 23 hours long.
+ * The rule applies to every challenge, funded or not. The span is measured in
+ * calendar days in the challenge's own zone, from the day the challenge starts
+ * to the day the last task falls on, so it does not change because a
+ * transition made one of those days 23 hours long.
  */
 export function isWithinMaximumDuration(
   configuration: ChallengeConfiguration,
   startingAt: Date,
   projectedEndDate: string,
 ): boolean {
-  if (configuration.deposit.amount === 0) return true;
   const startDate = localDateOf(startingAt, configuration.timeZone);
   return daysBetween(startDate, projectedEndDate) <= MAXIMUM_CHALLENGE_DURATION_DAYS;
 }

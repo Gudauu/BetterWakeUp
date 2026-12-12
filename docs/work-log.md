@@ -2467,8 +2467,9 @@ cancel the capture.
 ## Handed back
 
 The first release scope is stated in `docs/phased-plan.markdown`, under "First
-release scope". Entries below marked "Not in the first release" are deferred
-there and need nobody until the scope changes.
+release scope". The first release offers no deposits. Entries below marked "Not
+in the first release" are deferred there and need nobody until the release that
+adds deposits.
 
 The development backend is deployed: AWS account, the `BetterWakeUp-Api-dev`
 stack, a Neon project, the database URL parameter, and an Expo project all
@@ -2487,17 +2488,20 @@ issue 27.
 
 ### Issue 44: production readiness sign-off
 
-Nothing to attempt. The issue is the checklist that closes every release gate,
-and it depends on issues 40, 41, 42, 42a, and 43a, all of which are handed back
-below for accounts or hardware nobody has provided. A production Neon plan and
-two store submissions are the other two thirds of it.
+Nothing to attempt. The first release has no deposits, so the issue is the
+checklist that closes gates 1, 2, 7 and 8. It depends on issues 40, 41, and 43a,
+which are handed back below for hardware or accounts nobody has provided, and on
+two store submissions. It needs no paid Neon plan: no payment record or forfeit
+depends on the database. Issues 42, 42a, and 42c, and the gates 3 to 6 they
+close, belong to the release that adds deposits.
 
 ### Issue 43a: App Store review package
 
 The reviewer notes are writable here and the framing they have to state is
-settled: a commitment contract, no chance and no pot, a successful user is never
-charged at all, and an authorization that is released rather than captured is
-not something in-app purchase can express. What cannot be done is the acceptance
+settled: a commitment contract, no chance and no pot, and no payment of any kind
+in the first release. The payment notes, that a successful user is never charged
+at all and that an authorization released rather than captured is not something
+in-app purchase can express, wait for the release that adds deposits. What cannot be done is the acceptance
 boundary, which is a TestFlight external review build clearing without a 3.1.1,
 4.2, or 5.3 objection. That needs the Apple Developer account issue 27 already
 handed back, and a build signed against it.
@@ -2508,9 +2512,10 @@ zero deposit path, which never reaches the payment provider at all.
 
 ### Issue 42a: long-horizon authorization proof
 
-Not in the first release, which has no hold and no renewal. Issue 42a' replaces
-it with a proof that a forfeit is collected from a saved card, which needs the
-processor issue 42 hands back and a real card but takes days. Authorizing a real card and keeping it renewed across a
+Not in the first release, which has no deposits. If the release that adds them
+has no hold, issue 42a' replaces this with a proof that a forfeit is collected
+from a saved card, which needs the processor issue 42 hands back and a real card
+but takes days. Authorizing a real card and keeping it renewed across a
 full length challenge needs the processor issue 42 hands back, a real card, and
 the length of a challenge in wall-clock time. The numbers it produces, how often
 extended authorization is granted and how often renewals decline, are the
@@ -2522,7 +2527,7 @@ missing is the measurement rather than the mechanism.
 
 ### Issue 42: funds flow approval and real provider
 
-Skipped, not attempted. Legal counsel and a payment processor both have to
+Not in the first release, which has no deposits. Skipped, not attempted. Legal counsel and a payment processor both have to
 approve the authorize-and-capture flow and what happens to a forfeit after
 collection, and neither exists here. The fake provider sits behind the same
 interface the real one will, and the ledger already keeps a forfeit as platform
@@ -2531,7 +2536,8 @@ counsel would be asked to approve.
 
 ### Issue 41: backup and recovery drill
 
-Skipped, not attempted, and still a gate for real deposits. The Neon project and
+Skipped, not attempted, and a gate for real deposits only, so not in the first
+release. The Neon project and
 a deployed environment now exist, so a restore into a scratch Neon branch is
 possible. It is the smallest drill that closes gate 6. The sweep
 backlog it would be replayed against is idempotent and tested as such against a
@@ -2553,7 +2559,8 @@ app suite's acceptance boundary for issue 34.
 
 Not in the first release. The first release deploys by hand from
 `docs/deployment.md`, which deploys the development stage today and needs a
-production stage and a paid Neon plan added before real deposits.
+production stage added before the first release ships, and a paid Neon plan
+before real deposits.
 
 The acceptance boundary is that a merge to the default branch deploys
 development end to end, which needs deployment credentials in the repository.
@@ -2566,8 +2573,9 @@ harness already runs.
 
 ### Issue 38: the alert address and the budget
 
-Still needed for the first release: once money moves, an unsecured deposit or an
-uncollected forfeit has to reach a person.
+Not in the first release, which sets no alert address and moves no money. Once
+deposits return, an unsecured deposit or an uncollected forfeit has to reach a
+person.
 
 The alarms notify one SNS topic and the budget notifies an email address, and
 neither destination exists here: no account holds the topic and no address has
@@ -2581,7 +2589,8 @@ the account's billing currency.
 
 The development database URL parameter now exists
 (`/betterwakeup/dev/secrets/database-url`). The payment provider's API key and
-webhook secret do not, and wait on issue 42's processor. A production stage needs
+webhook secret do not, and wait on issue 42's processor, which is not in the
+first release. A production stage needs
 its own four. The stack
 names them, grants the read, and refuses to carry a value, so what is left is
 four `aws ssm put-parameter --type SecureString` calls per stage by whoever
@@ -2617,8 +2626,9 @@ The funded half of challenge creation stops at the funding intent. The app
 authorizes the hold and shows what happens next, but presenting the provider's
 own sheet against `providerClientSecret` needs a payment processor account and
 its SDK, which is the same blocker as issue 42a. Everything up to and including
-the intent is covered by tests against the fake provider, and the zero deposit
-path, which is the half issue 31's acceptance boundary names, is complete.
+the intent is covered by tests against the fake provider. The first release
+draws no deposit field, so the zero deposit path, which is the half issue 31's
+acceptance boundary names, is the whole of what it ships and is complete.
 
 ### Issue 29: movement capture on a device
 

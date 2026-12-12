@@ -14,7 +14,7 @@
  */
 
 import { disclosuresFor } from "@betterwakeup/contract";
-import { act, fireEvent, render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { fireEvent, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { WelcomeScreen } from "../src/screens/welcome-screen.tsx";
 import { SessionProvider } from "../src/session/session-context.tsx";
@@ -37,9 +37,6 @@ const REQUIRED_TASK_COUNT = 30;
 
 /** The default draft's step target, which the simulation walks up to. */
 const STEP_TARGET = 250;
-
-/** Twenty dollars, as the funded journey types it into the deposit field. */
-const DEPOSIT_MINOR_UNITS = 2000;
 
 /**
  * The app as `app/index.tsx` renders it, minus the two things a test machine
@@ -200,106 +197,6 @@ describe("one account's life through the app's own screens", () => {
     expect(await store.read()).toBeNull();
   });
 
-  it("stakes a deposit and lands on the running challenge once the hold clears", async () => {
-    // The money path, which no other test walks end to end. The challenge does
-    // not exist when the app finishes asking for it: the provider confirms the
-    // hold out of band, so the app has to notice on its own.
-    const server = journeyServer();
-    const { paymentSheet } = await launch(server);
-    const user = userEvent.setup();
-
-    await user.press(await screen.findByTestId("sign-in-apple"));
-    await user.press(await screen.findByTestId("home-create-challenge"));
-    await waitFor(() => expect(screen.queryByTestId("projection")).not.toBeNull());
-
-    // Twenty dollars, typed the way a person types money.
-    await fireEvent.changeText(screen.getByTestId("field-deposit"), "20");
-    await fireEvent(screen.getByTestId("confirm-time-zone"), "valueChange", true);
-    for (const disclosure of disclosuresFor(DEPOSIT_MINOR_UNITS)) {
-      await fireEvent(screen.getByTestId(`disclosure-${disclosure.id}`), "valueChange", true);
-    }
-
-    await waitFor(() => expect(screen.queryByTestId("deposit-and-start")).not.toBeNull());
-    await user.press(screen.getByTestId("deposit-and-start"));
-
-    // A card first: the hold is authorized on the device, at the provider's own
-    // sheet, with the secret the funding intent carried.
-    expect(await screen.findByTestId("challenge-funding")).toBeOnTheScreen();
-    await waitFor(() => expect(paymentSheet.presented).toHaveLength(1));
-    expect(paymentSheet.presented[0]?.amountMinorUnits).toBe(DEPOSIT_MINOR_UNITS);
-
-    // A hold, not a challenge: the app is waiting on somebody else.
-    expect(await screen.findByTestId("funding-waiting")).toBeOnTheScreen();
-    expect(server.names()).toContain("createFundingIntent");
-    expect(server.names()).not.toContain("createChallenge");
-    expect(server.challenge()).toBeNull();
-
-    // The provider's webhook lands. Nothing on screen was pressed.
-    server.confirmFunding();
-
-    // The hold cleared, and the screen says what it bought before home does.
-    await user.press(await screen.findByTestId("created-done", {}, { timeout: 10_000 }));
-    expect(await screen.findByTestId("home-summary")).toBeOnTheScreen();
-    expect(screen.getByTestId("home-stake")).toHaveTextContent(/\$20\.00/);
-    expect(screen.getByTestId("home-current-task")).toBeOnTheScreen();
-    // With money now on the line, the challenge page says what one missed
-    // morning would cost and whether the lifetime allowance is still there to
-    // answer it.
-    await user.press(screen.getByTestId("home-open-details"));
-    expect(await screen.findByTestId("details-miss-cost")).toHaveTextContent(
-      /one lifetime Emergency Recovery/,
-    );
-  }, 30_000);
-
-  it("puts a new card behind a deposit whose hold stopped being renewed", async () => {
-    // A hold does not last a month, and a card can expire under it. Home has
-    // said "your card no longer secures this deposit" since the field existed,
-    // with nothing behind the sentence to press, so a user in this state could
-    // do nothing about it from inside the app.
-    const server = journeyServer();
-    const { paymentSheet } = await launch(server);
-    const user = userEvent.setup();
-
-    await user.press(await screen.findByTestId("sign-in-apple"));
-    await user.press(await screen.findByTestId("home-create-challenge"));
-    await waitFor(() => expect(screen.queryByTestId("projection")).not.toBeNull());
-
-    await fireEvent.changeText(screen.getByTestId("field-deposit"), "20");
-    await fireEvent(screen.getByTestId("confirm-time-zone"), "valueChange", true);
-    for (const disclosure of disclosuresFor(DEPOSIT_MINOR_UNITS)) {
-      await fireEvent(screen.getByTestId(`disclosure-${disclosure.id}`), "valueChange", true);
-    }
-    await waitFor(() => expect(screen.queryByTestId("deposit-and-start")).not.toBeNull());
-    await user.press(screen.getByTestId("deposit-and-start"));
-    await waitFor(() => expect(paymentSheet.presented).toHaveLength(1));
-    server.confirmFunding();
-
-    // The hold cleared, and the screen says what it bought before home does.
-    await user.press(await screen.findByTestId("created-done", {}, { timeout: 10_000 }));
-    expect(await screen.findByTestId("home-summary")).toBeOnTheScreen();
-
-    // Weeks later the renewal fails behind the user's back.
-    server.lapsePaymentMethod();
-    await act(async () => {
-      screen.getByTestId("home").props.refreshControl.props.onRefresh();
-    });
-
-    expect(await screen.findByTestId("home-deposit-unsecured")).toBeOnTheScreen();
-    await user.press(screen.getByTestId("home-open-payment-method"));
-
-    expect(await screen.findByTestId("payment-method-screen")).toBeOnTheScreen();
-    await user.press(screen.getByTestId("payment-method-add"));
-
-    expect(await screen.findByTestId("payment-method-done")).toBeOnTheScreen();
-    expect(paymentSheet.collections()).toBe(1);
-    expect(server.challenge()?.depositSecured).toBe(true);
-
-    // And home reads it back rather than still warning about the old card.
-    await user.press(screen.getByTestId("payment-method-done-back"));
-    expect(await screen.findByTestId("home-summary")).toBeOnTheScreen();
-    expect(screen.queryByTestId("home-deposit-unsecured")).toBeNull();
-  }, 30_000);
-
   it("says the challenge is finished, on the task screen and back on home", async () => {
     // The end of the product. `GET /challenges/current` answers null for a
     // finished challenge, so without the app holding on to what it just
@@ -456,9 +353,9 @@ describe("one account's life through the app's own screens", () => {
     expect(screen.queryByTestId("home-finished")).toBeNull();
   });
 
-  it("offers no pause from home or the challenge page in the first release", async () => {
-    // Pause is not in the first release. The journey asserts the absence of
-    // each door a user could reach, not a copy that might drift.
+  it("offers neither a pause nor a deposit in the first release", async () => {
+    // Pause and deposits are not in the first release. The journey asserts the
+    // absence of each door a user could reach, not a copy that might drift.
     const server = journeyServer();
     await launch(server);
     const user = userEvent.setup();
@@ -466,6 +363,8 @@ describe("one account's life through the app's own screens", () => {
     await user.press(await screen.findByTestId("sign-in-apple"));
     await user.press(await screen.findByTestId("home-create-challenge"));
     await waitFor(() => expect(screen.queryByTestId("projection")).not.toBeNull());
+    expect(screen.queryByTestId("field-deposit")).toBeNull();
+    expect(screen.queryByTestId("deposit-and-start")).toBeNull();
     await fireEvent(screen.getByTestId("confirm-time-zone"), "valueChange", true);
     for (const disclosure of disclosuresFor(0)) {
       await fireEvent(screen.getByTestId(`disclosure-${disclosure.id}`), "valueChange", true);

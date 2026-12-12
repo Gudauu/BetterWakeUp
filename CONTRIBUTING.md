@@ -332,9 +332,10 @@ funding path when it arrives.
 A projection persists nothing, and the way that is kept true is that the
 projection path takes no database handle at all. Do not give it one.
 
-The maximum duration rule is reported by the projection and enforced by the
-command that takes money. `isWithinMaximumDuration` is the one statement of it;
-call it rather than comparing dates again.
+The maximum duration rule is reported by the projection and enforced by both
+commands that create a challenge, `POST /challenges` and the funding intent.
+It applies to every challenge. `isWithinMaximumDuration` is the one statement
+of it; call it rather than comparing dates again.
 
 Answer with a challenge by reading it back through `loadChallengeView` rather
 than by assembling a response from what you just wrote. A response built from
@@ -772,8 +773,9 @@ asked for when you touch this, since "no payment step" is a claim about requests
 that were never made.
 
 The maximum duration is the server's answer, read from a projection of the
-configuration currently on screen. A funded challenge with no projection is
-blocked rather than allowed: a projection the app could not fetch must not open
+configuration currently on screen. A plan the projection says is too long is
+blocked whether or not it has a deposit, and a funded challenge with no
+projection is blocked rather than allowed: a projection the app could not fetch must not open
 the deposit path. Re-ask for a projection when the configuration changes and
 only then, and clear the old one immediately, so no stale end date is on screen
 while its replacement is in flight.

@@ -151,8 +151,8 @@ export const createProjectionResponse = z.object({
   /** The instant of the first task's deadline, so the app can show a real time. */
   firstTaskDeadline: instant,
   /**
-   * False when a funded challenge's projected end date falls further than the
-   * maximum duration past funding. A zero deposit challenge is always true.
+   * False when the projected end date falls further than the maximum duration
+   * past the day the challenge starts. It applies to every challenge.
    */
   withinMaximumDuration: z.boolean(),
 });

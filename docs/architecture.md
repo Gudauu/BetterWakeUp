@@ -88,7 +88,7 @@ It also removed the custody question, the refund window, and any need for specia
 
 **The 150-day cap became 365 days.**
 The old cap existed only to keep a refund inside the card network's 180-day window. With nothing to refund, only accumulated renewal risk remains, and a year bounds that.
-The first release lowers it again, to 30 days, because it has no hold to renew and the cap instead bounds how long a saved card waits before it may be charged. See "Maximum duration".
+The first release lowers it again, to 30 days for every challenge, as a first release choice. See "Maximum duration".
 
 **A user-directed charity share became a platform pledge.**
 Routing a user's money to a third party is what attracts money transmitter licensing and what App Store guideline 3.2.2(iv) forbids an app to collect for.
@@ -1365,13 +1365,11 @@ Materialize scheduled task rows with UTC instants for:
 
 ### Maximum duration
 
-Reject a funded challenge at creation whose projected end date falls more than 30 days after funding.
+Reject a challenge at creation whose projected end date falls more than 30 days after the day it starts.
 
-The rule does not apply to a zero deposit challenge, which has no authorization to maintain.
-
-The bound comes from the gap between saving the card and charging it, not from the schedule.
-In the first release there is no hold, so the longer a challenge runs, the likelier a forfeit charge is to be declined.
-With holds and renewal in a later release, the same bound limits accumulated renewal risk instead.
+The first release applies the rule to every challenge, since none has a deposit.
+It is a product choice and not a technical boundary.
+When deposits return, a later release decides what the bound on a funded challenge is, because it then also limits how long a deposit stays exposed: accumulated renewal risk with holds, or the wait before a saved card is charged.
 
 Enforce it against the projected end date rather than a task count, since the weekly schedule decides how many calendar days a given number of tasks spans.
 
@@ -1625,11 +1623,10 @@ No permanent worker, queue, or workflow engine is required initially.
 The payment provider is not selected yet.
 The funds flow is.
 
-> **First release: no hold, no renewal.** The first release saves and verifies the card at funding and reserves nothing.
-> A forfeit is collected by an off-session charge on that saved card, which is the collection path this section already describes for a lapsed hold.
-> A funding webhook confirms the card was saved, never a client callback, and activates the challenge.
-> Authorizing the deposit, renewing it, and capturing a live authorization are deferred, and `challenge_authorizations` and the renewal sweep step stay built and unused.
-> The sections below describe the later design where they say authorization or renewal.
+> **Not in the first release.** The first release offers no deposits, so nothing in "Payments and ledger" is reachable in it.
+> The server is built with no payment provider, so the funding door and the webhook are not mounted, and the app draws no deposit field.
+> The funding, settlement, authorization, and renewal code stays built and tested against the fake provider until a later release turns deposits on.
+> That release chooses its funding model again: the hold described below, or a saved and verified card charged off-session only when a challenge fails, with no hold and no renewal.
 
 **Authorize on funding, capture only on failure.**
 The deposit is authorized against the user's card when the challenge is funded and is never captured unless the challenge fails, whether by a missed morning or by the user ending it early.
@@ -1667,7 +1664,7 @@ Enable the card account updater, which pulls reissued numbers and new expiry dat
 
 ### When a renewal fails
 
-> Not in the first release. A declined forfeit charge is retried and then recorded as uncollected, as the sweep and settlement already do.
+> Not in the first release. See the note at the top of "Payments and ledger".
 
 The challenge continues.
 
@@ -1875,6 +1872,8 @@ Do not add these until a measured need appears:
 - Kubernetes or ECS.
 - GraphQL.
 - Product analytics platform.
+- Deposits of any kind. The first release offers challenges with no deposit, and Emergency Recovery with them.
+- Alert email. The first release sets no alert address.
 - Manual time zone selection. The confirmed time zone at creation stands, and the plan for a manual picker was never built.
 - A Sentry project, until the app's reporting has a measured need.
 - An automated deploy pipeline. The first release deploys from `docs/deployment.md`.
@@ -1934,7 +1933,7 @@ Three things follow for the build:
 
 1. Deposits go through the payment provider in the app, never IAP.
 2. The app stays free and fully usable at zero stake, so paying is not unlocking functionality. This answers a 3.1.1 reviewer and avoids a 4.2 thin-client rejection.
-3. Reviewer notes state the commitment contract framing, the absence of chance and of a pot, that a successful user is never charged at all, and that IAP cannot express a charge made only when a stated condition fails. With holds, it also cannot express a released authorization.
+3. Reviewer notes state the commitment contract framing, the absence of chance and of a pot, and that the first release takes no payment of any kind. When deposits return, they also state that a successful user is never charged at all and that IAP cannot express a charge made only when a stated condition fails. With holds, it also cannot express a released authorization.
 
 Do not build on the current 0% US link-out commission.
 The rate is being set in district court now, Apple has proposed 15% standard and 5% for Small Business apps, and the Supreme Court hears the related appeal from October 2026.
@@ -1942,13 +1941,14 @@ Nothing here depends on it.
 
 ## Release gates
 
-Implementation can begin with fake payments, but real deposits require all of these:
+Implementation can begin with fake payments, but real deposits require all of these.
+The first release offers no deposits, so it needs gates 1, 2, 7 and 8, and gates 3, 4, 5 and 6 wait for the release that adds deposits:
 
 1. Step counting is proven accurate on supported iOS and Android versions, indoors and after a reboot, using the packaged pedometer.
 2. The receipt grace is described to users. A broader server outage policy is deferred.
 3. Legal counsel and a payment processor approve the authorize-and-capture funds flow, including what happens to a forfeit after collection.
 4. The donation policy is published, states the share accurately, and has a mechanism behind it that the platform can actually honor.
-5. Authorization renewal is proven across the full length of a real challenge on a real card, including a deliberate decline and recovery from it. In the first release, which has no hold, this gate is replaced by: collecting a forfeit from a saved card is proven through the real processor on a real card, including a deliberate decline and recovery from it.
+5. Authorization renewal is proven across the full length of a real challenge on a real card, including a deliberate decline and recovery from it. If deposits return with no hold, this gate is replaced by: collecting a forfeit from a saved card is proven through the real processor on a real card, including a deliberate decline and recovery from it.
 6. Backup restoration and overdue sweep recovery are tested.
 7. Completion, recovery, and ledger invariants pass concurrency tests.
 8. Account deletion behaves correctly for accounts with and without an active funded challenge.

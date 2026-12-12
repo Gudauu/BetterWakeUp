@@ -16,18 +16,22 @@ Phase boundaries are dependency boundaries, not calendar boundaries.
 ## First release scope
 
 The first release is a working product with the core features, not a refined one.
-Real deposits are in it: a user can fund a challenge with a real card, and a forfeit is really charged.
-That means the release gates in `docs/architecture.md` apply in full, and the scope below only removes work that no gate depends on.
+It offers challenges with no deposit only.
+No money moves, the app draws no deposit field, and the server is deployed with no payment provider, so the funding door and the payment webhook are not mounted.
+The release gates in `docs/architecture.md` that concern real money (3, 4, 5 and 6) wait for the release that adds deposits, and gates 1, 2, 7 and 8 still apply.
+
+Every challenge is capped at 30 calendar days, measured from the day it starts to its projected end date.
+It is a first release choice, and issue 42b owns it.
 
 Left out of the first release:
 
-- Holds and renewal.
-  The first release saves and verifies the card at funding, reserves no money, and charges the saved card only when a challenge fails.
-  This removes authorization renewal (issue 24a) and the long renewal proof, and gate 5 is replaced as described in `docs/architecture.md`.
-  The built hold and renewal code stays, unused, until a later release decides whether holds return.
-  Issue 42c changes the funding path to match.
+- Deposits, holds, renewal, payments, and settlement.
+  The built code stays, tested against the fake provider, and is unreachable from the app and the deployed server.
+  Issues 24a, 25, 42, 42a, 42a', and 42c, and the payment sheet in issue 31, belong to the release that adds deposits.
+  That release chooses its funding model again, either a hold or a saved card charged only on failure.
+- Emergency Recovery, which applies only to challenges with a deposit and so is never offered.
 - Pause, with its endpoints, its screens, and the year-long pause expiry.
-  Without it, a funded challenge's length is set by its projected end date, so the cap in issue 42b is the only bound on length.
+  Without it, a challenge's length is set by its projected end date, so the cap in issue 42b is the only bound on length.
   The code stays until a later release decides whether pause returns.
 - Manual time zone selection.
   It is an edge case, and the change `allow-manual-time-zone-selection` was planned and never built.
@@ -38,26 +42,25 @@ Left out of the first release:
   Issue 38's alarms and budget stay defined in CloudWatch.
 - Alert email.
   The first release sets no `bwu:alertEmail`, so no alarm or budget notice is emailed to anyone.
-  Problems reach the user through the app instead, and issue 42c builds the notice for a declined charge and for a forfeit recorded as uncollected.
   The production stack's refusal to synthesize without an alert address is lifted for the first release.
+  The release that adds deposits decides how a declined charge and an uncollected forfeit reach the user.
 - The automated deploy pipeline in issue 39.
   The first release deploys from `docs/deployment.md`, extended with a production stage.
 
 Added for the first release:
 
-- Issue 42b caps the funded duration at 30 calendar days, which limits how long a saved card waits before it may be charged.
-- Issue 42c changes funding from placing a hold to saving and verifying the card.
+- Issue 42b caps every challenge at 30 calendar days.
 
 Order of work.
-Start issue 42 and issue 3 at once, since they are the two longest lead times.
+Start issue 3 first, since it has the longest lead time.
 Run the on-device passes (issues 3, 27, 28, 29, 34c, 40) as soon as an Apple Developer account and a development build exist.
-Build the real provider, the funding change, and the payment sheet (42, 42c, 31) against the fake provider's tests while the legal answer is pending.
-Submit the TestFlight external build (43a) before the payment work finishes.
+Submit the TestFlight external build (43a) as soon as the app is complete, since a store objection would change the product.
+A production stage and a first production deploy come after the dev backend has been walked on a device.
 
 Until the first release ships, the development backend has no customers and holds no data worth keeping.
 Any server change may be migrated and deployed to it at once, following `docs/deployment.md`, without asking first.
 That covers migrations on its database, since nothing there needs to survive.
-It does not cover a production stage, which does not exist yet and needs its own care once real deposits are possible.
+It does not cover a production stage, which does not exist yet and needs its own care before it holds real users' data.
 
 ---
 
@@ -329,7 +332,8 @@ consequence of other logic.
 
 ### 25. Settlement execution and webhooks
 
-First release: there is no authorization to release or capture, so every forfeit is the off-session charge on the saved card.
+**Not in the first release.** The first release offers no deposits, so nothing is settled.
+If the release that adds deposits has no hold, every forfeit is the off-session charge on the saved card.
 **Depends on:** 23, 19.
 Execute due, uncancelled settlement commands. Release the authorization on success
 and on expiry, so nothing is ever charged in either case. On failure capture the live authorization, or charge the
@@ -384,12 +388,13 @@ results in a synced completion on next launch.
 ### 31. Challenge creation and disclosure
 **Depends on:** 28, 18.
 Parameter entry held in memory with nothing persisted, time zone confirmation,
-projected end date, the maximum duration rule when a funded
-configuration exceeds it, the zero deposit path, and every disclosure item listed
-in `product.md`.
-**Done when:** the deposit action is unreachable until disclosures are
-acknowledged, and a zero deposit challenge can be created and run without any
-payment step.
+projected end date, the maximum duration rule for every configuration, and every
+disclosure item listed in `product.md`.
+First release: the app draws no deposit field and has no payment sheet, so every
+challenge is created with no deposit. The deposit action and the sheet stay built
+behind `FUNDED_CHALLENGES_OFFERED` for the release that adds deposits.
+**Done when:** the start action is unreachable until disclosures are
+acknowledged, and a challenge can be created and run without any payment step.
 
 ### 32. Daily completion screen
 **Depends on:** 30.
@@ -499,8 +504,8 @@ it needs.
 
 ### 38. Logs, alarms, and budgets
 **Depends on:** 35, 36.
-Explicit log retention plus every alarm listed under Observability, including
-authorization renewal failures, deposits left unsecured, and uncollected forfeits.
+Explicit log retention plus every alarm listed under Observability.
+The alarms for authorization renewal failures, deposits left unsecured, and uncollected forfeits wait for the release that adds deposits.
 AWS budgets and billing alarms before any real traffic.
 **Done when:** each alarm has been fired once in a test.
 
@@ -518,6 +523,7 @@ The first release deploys by hand from `docs/deployment.md`, which needs a produ
 ## Phase 7: release gates
 
 Each of these is a gate, not a feature. Real deposits require all of them.
+The first release has no deposits, so it needs gates 1, 2, 7 and 8 only.
 
 ### 40. Real-device test matrix
 **Depends on:** 29, 30, 32.
@@ -536,6 +542,9 @@ against it.
 **Closes gate 6.**
 
 ### 42. Funds flow approval and real provider
+
+Not in the first release, which offers no deposits.
+
 **Depends on:** 19, 25.
 Legal counsel and a processor approve the funds flow and what happens to a forfeit after collection.
 In the first release that flow is a saved card charged only on failure, with no hold.
@@ -559,9 +568,12 @@ This is the assumption a hold-based design rests on, and it cannot be verified
 quickly, so start it as soon as the processor is live. Extended authorization is
 best-effort, so the real renewal cadence is unknown until measured.
 
-**Not in the first release.** It is replaced by the proof below.
+**Not in the first release.** If deposits return with no hold, it is replaced by the proof below.
 
 ### 42a'. Saved card collection proof
+
+Not in the first release, which offers no deposits.
+
 **Depends on:** 42, 42c.
 Save a real card through the real processor, fail a challenge, and collect the forfeit by charging that card.
 Include a deliberate decline, the retry, the user updating the card, and a forfeit recorded as uncollected when it cannot be collected.
@@ -571,27 +583,28 @@ Record each charge's result and how long the card had been saved, so the real de
 This takes days and not months, because nothing has to be kept alive across a full challenge.
 It does not prove a card still works weeks later, which the cap and production data are left to bound.
 
-### 42b. First release funded duration cap
-**Depends on:** 42.
-Lower the funded maximum duration from 365 days to 30 calendar days, measured from funding to the projected end date.
+### 42b. First release duration cap
+Lower the maximum duration from 365 days to 30 calendar days for every challenge, measured from the day it starts to the projected end date.
 The number is a decision for the first release, not a measurement: 30 days is the longest the first release offers, which fits 30 tasks on a daily schedule and roughly 21 on Monday through Friday.
-With no hold, it also bounds how long a saved card waits before it may be charged, and issue 42a' records how that gap relates to declines.
-The number is open to lowering if declines at the end of a long challenge are higher than the business accepts.
-The rule's owner is `docs/product.md`, "Maximum duration", and that section changes with this issue.
-The constant is `MAXIMUM_CHALLENGE_DURATION_DAYS` in `packages/contract/src/primitives.ts`, which the projection, the funding refusal, and the disclosed policy text all read.
+The rule's owner is `docs/product.md`, "Maximum duration".
+The constant is `MAXIMUM_CHALLENGE_DURATION_DAYS` in `packages/contract/src/primitives.ts`, which the projection, creation, the funding refusal, the app, and the disclosed policy text all read.
 Changing it changes the disclosed policy, so the policy version moves with it.
-The limit is on the plan and not the outcome. Pause is not in the first release, so nothing else extends a funded challenge past its projected end date.
-**Done when:** a funded configuration past the cap is refused at funding with `maximum_duration_exceeded`, a zero deposit challenge is unaffected, and `docs/product.md` states the new number and why.
+The limit is on the plan and not the outcome. Pause is not in the first release, so nothing else extends a challenge past its projected end date.
+**Done when:** a configuration past the cap is refused at creation with `maximum_duration_exceeded` whether or not it has a deposit, the app offers no way to start one, and `docs/product.md` states the number and why.
 
-Changing the cap again is its own change, justified by what issue 42a' measured.
+The release that adds deposits decides what the cap on a funded challenge is, using what issue 42a' measures if the saved card model is chosen.
 
 ### 42c. Funding without a hold
+
+Not in the first release, which offers no deposits.
+If the release that adds deposits chooses the saved card model, this issue is its funding change.
+
 **Depends on:** 19, 25.
 Funding saves and verifies the card instead of authorizing the deposit.
 The funding intent still carries the whole configuration and the accepted policy version, and the webhook that confirms the card was saved, never a client callback, activates the challenge.
 Settlement charges the saved card off-session for every forfeit, with the existing retry and uncollected record.
 The renewal step never runs, and the app stops reading or showing a secured or unsecured deposit.
-The app tells the user when a charge was declined and when a forfeit has been recorded as uncollected, since there is no alert email in the first release.
+The app tells the user when a charge was declined and when a forfeit has been recorded as uncollected, since there is no alert email.
 The disclosure text says that no money is reserved and that the card is charged only if the challenge fails.
 **Done when:** a funded challenge activates only on the webhook confirming a saved card, no authorization is created anywhere in the flow, a forfeit is collected by an off-session charge, a declined charge is retried and then recorded as uncollected, and a successful challenge incurs no charge and no processing fee.
 
@@ -609,19 +622,24 @@ matches what is actually given. Pin the policy version recorded at funding.
 ### 43a. App Store review package
 **Depends on:** 31, 19.
 Reviewer notes stating the commitment contract framing, the absence of chance and
-of a pot, that a successful user is never charged at all, and that IAP cannot
-express a charge made only when a stated condition fails.
-Confirm the app is free and fully usable at zero stake.
+of a pot, and that the first release takes no payment of any kind.
+Confirm the app is free and fully usable, with nothing at stake.
 **Done when:** a TestFlight external review build clears without a 3.1.1, 4.2, or
 5.3 objection.
 
-Submit this before the payment work is finished, not after. A 5.3 rejection would
-change the product, and guideline 5.3 is among the most strictly enforced sections.
+A 5.3 rejection would change the product, and guideline 5.3 is among the most
+strictly enforced sections. The release that adds deposits repeats this review
+with the payment notes: that a successful user is never charged at all, and that
+IAP cannot express a charge made only when a stated condition fails.
 
 ### 44. Production readiness sign-off
-**Depends on:** 40, 41, 42, 42a', 42b, 42c, 43, 43a, 26, 16.
-A production Neon plan, all eight release gates checked off with linked evidence,
-and store submissions.
+**Depends on:** 40, 41, 42b, 43, 43a, 26, 16.
+Gates 1, 2, 7 and 8 checked off with linked evidence, and store submissions.
+The first release needs no paid Neon plan, because no payment record or forfeit
+depends on the database.
+
+The release that adds deposits adds issues 42, 42a or 42a', and 42c to this
+list, closes gates 3 to 6, and moves to a production Neon plan first.
 
 ---
 
@@ -632,17 +650,10 @@ and store submissions.
                     │
 3 ───────────────▶ 29 ─▶ 30 ─▶ 32 ─▶ 40 ────────────────────────────▶ 44
 
-42 ─▶ 42b ─▶ 42c ─▶ 42a' ─────────────────────────────────────────────▶ 44
+42b ───────────────────────────────────────────────────────────────────▶ 44
 ```
 
-Three things run outside the dependency chain and should start immediately.
+Issues 24a, 25, 42, 42a, 42a', and 42c are off the first release's path.
+They sit on the path of the release that adds deposits.
 
-Issue 3 has no code dependencies and sets the step target the product promises.
-
-Issue 42 is legal and commercial work with the longest lead time in the plan. A
-negative answer on holding user deposits changes the deposit model, so the answer
-is worth having before the payment surface is built rather than after.
-
-Issue 42a' needs a live processor and a real card, and takes days. Without a hold
-there is no renewal to keep alive, so nothing in the plan waits on the length of a
-challenge.
+Issue 3 has no code dependencies and sets the step target the product promises, so start it immediately.

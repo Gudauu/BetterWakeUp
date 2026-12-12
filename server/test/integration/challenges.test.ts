@@ -183,7 +183,7 @@ describe("issue 18's acceptance boundary", () => {
     expect(before.idempotencyKeys).toBe(0);
   });
 
-  it("rejects a funded configuration that runs past the maximum duration and accepts the unfunded one", async () => {
+  it("reports a configuration past the maximum duration as outside it, funded or not", async () => {
     const { db } = testDatabase();
     const { token } = await signIn(db);
     const server = app(db);
@@ -199,7 +199,30 @@ describe("issue 18's acceptance boundary", () => {
     );
 
     expect(await funded.json()).toMatchObject({ withinMaximumDuration: false });
-    expect(await unfunded.json()).toMatchObject({ withinMaximumDuration: true });
+    expect(await unfunded.json()).toMatchObject({ withinMaximumDuration: false });
+  });
+
+  it("refuses to create a challenge that runs past the maximum duration, and spends no key", async () => {
+    const { db } = testDatabase();
+    const { token } = await signIn(db);
+    const server = app(db);
+    const before = await storedRowCounts(db);
+
+    const created = await server.request(
+      ...post(
+        token,
+        "/challenges",
+        {
+          configuration: configuration({ requiredTaskCount: 400 }),
+          policyVersion: DISCLOSURE_POLICY_VERSION,
+        },
+        "5a4bcd10-0000-4000-8000-000000000400",
+      ),
+    );
+
+    expect(created.status).toBe(400);
+    expect(await created.json()).toMatchObject({ code: "maximum_duration_exceeded" });
+    expect(await storedRowCounts(db)).toEqual(before);
   });
 
   it("rejects a deposit between nothing and a dollar", async () => {

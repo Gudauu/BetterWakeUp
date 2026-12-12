@@ -77,7 +77,13 @@ async function renderScreen(
   awaitProjection = true,
   // Only the tests about what a created challenge is reported as: the clock the
   // first morning is counted against, and who is told it exists.
-  outcome: { now?: () => Date; onCreated?: (challenge: ChallengeView) => void } = {},
+  outcome: {
+    now?: () => Date;
+    onCreated?: (challenge: ChallengeView) => void;
+    // The funded path stays built for a later release, so the tests of it draw
+    // the deposit field. The one test of the shipped form switches it off.
+    fundedChallengesOffered?: boolean;
+  } = {},
 ) {
   await render(
     <SafeAreaProvider initialMetrics={METRICS}>
@@ -91,6 +97,7 @@ async function renderScreen(
           paymentSheet={paymentSheet}
           movementDevice={movementDevice}
           settings={settings}
+          fundedChallengesOffered={outcome.fundedChallengesOffered ?? true}
           now={outcome.now ?? (() => NOW)}
           {...(outcome.onCreated === undefined ? {} : { onCreated: outcome.onCreated })}
         />
@@ -332,6 +339,31 @@ describe("a funded challenge", () => {
 
     expect(screen.getByTestId("maximum-duration")).toBeOnTheScreen();
     expect(screen.queryByTestId("deposit-and-start")).toBeNull();
+  });
+
+  it("offers no start when a plan with no deposit runs past the maximum duration", async () => {
+    // The first release caps every challenge, not only funded ones.
+    await renderScreen(
+      readyDraft(0),
+      fakeApi({
+        createChallengeProjection: { ...PROJECTION, withinMaximumDuration: false },
+      }),
+    );
+
+    expect(screen.getByTestId("maximum-duration")).toBeOnTheScreen();
+    expect(screen.queryByTestId("start-challenge")).toBeNull();
+  });
+});
+
+describe("the shipped form offers no deposit", () => {
+  it("draws no deposit field and says nothing is at stake", async () => {
+    await renderScreen(readyDraft(0), fakeApi(), undefined, undefined, undefined, true, {
+      fundedChallengesOffered: false,
+    });
+
+    expect(screen.queryByTestId("field-deposit")).toBeNull();
+    expect(screen.getByTestId("no-deposit-offered")).toBeOnTheScreen();
+    expect(screen.getByTestId("start-challenge")).toBeOnTheScreen();
   });
 });
 

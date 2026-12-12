@@ -316,7 +316,7 @@ describe("what a funded challenge costs", () => {
     );
   });
 
-  it(`refuses a funded challenge projected past ${MAXIMUM_CHALLENGE_DURATION_DAYS} days`, async () => {
+  it(`refuses any challenge projected past ${MAXIMUM_CHALLENGE_DURATION_DAYS} days`, async () => {
     audits("maximum-duration");
     audits("deposit-is-held");
 
@@ -333,9 +333,8 @@ describe("what a funded challenge costs", () => {
     );
     expect(pastBound.projection.withinMaximumDuration).toBe(false);
 
-    // The bound exists because the hold has to be renewed for as long as the
-    // challenge runs, which is the same sentence the `deposit-is-held`
-    // disclosure makes; a zero deposit challenge has no bound at all.
+    // The first release caps every challenge, so a zero deposit challenge is
+    // held to the same bound rather than exempt from it.
     const free = planChallenge(
       configuration({
         requiredTaskCount: MAXIMUM_CHALLENGE_DURATION_DAYS + 2,
@@ -343,7 +342,7 @@ describe("what a funded challenge costs", () => {
       }),
       startingAt,
     );
-    expect(free.projection.withinMaximumDuration).toBe(true);
+    expect(free.projection.withinMaximumDuration).toBe(false);
   });
 });
 
