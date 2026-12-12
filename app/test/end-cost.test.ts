@@ -15,7 +15,6 @@ describe("what ending a challenge costs", () => {
     const text = endChallengeText(fundedChallengeView({ recoveryAvailable: false }));
 
     expect(text).toContain("charges your $20.00 now");
-    expect(text).toContain("cannot be undone");
     expect(text).not.toContain("Emergency Recovery");
   });
 
@@ -36,7 +35,6 @@ describe("what ending a challenge costs", () => {
   it("says nothing is charged when nothing is staked", () => {
     const text = endChallengeText(challengeView());
 
-    expect(text).toContain("charges nothing");
-    expect(text).toContain("cannot be undone");
+    expect(text).toContain("ends the challenge for good");
   });
 });

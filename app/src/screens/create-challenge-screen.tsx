@@ -150,12 +150,6 @@ type ProjectionState =
 const PROJECTION_UNCONFIGURED =
   "The first and last morning fill in here once the days, deadlines and counts above are set.";
 
-/** Said beside the retry, because the two cases cost the user different things. */
-const PROJECTION_FUNDED_CONSEQUENCE =
-  "A deposit cannot be taken until this comes back: the limit on how long a funded challenge may run is measured against the end date.";
-const PROJECTION_UNFUNDED_CONSEQUENCE =
-  "The challenge can still be started - only this summary is missing.";
-
 /** The not-ready sentence for a funded plan whose end date never arrived. */
 const PROJECTION_BLOCKS_DEPOSIT =
   "The end date could not be worked out, so the deposit step is not open. Try again in the summary above.";
@@ -466,16 +460,9 @@ export function CreateChallengeScreen({
 
         <Card>
           <AppText variant="headline">What you have taken on</AppText>
-          <AppText variant="small" testID="created-proof">
-            {result.proof}
-          </AppText>
-          <AppText variant="small" testID="created-length">
-            {result.length}
-          </AppText>
-          <Divider />
-          <AppText variant="small" testID="created-stake">
-            {result.stake}
-          </AppText>
+          <DetailRow label="Each morning" value={result.proof} testID="created-proof" />
+          <DetailRow label="Mornings" value={result.length} testID="created-length" />
+          <DetailRow label="At stake" value={result.stake} testID="created-stake" />
         </Card>
 
         <AppText variant="small" tone="muted" testID="created-reminders">
@@ -614,8 +601,7 @@ export function CreateChallengeScreen({
           Set your terms
         </AppText>
         <AppText variant="small" tone="muted">
-          Pick the mornings, the walk, and what you are putting behind it. Nothing is saved until
-          you start.
+          Pick the time, the walk target, and what you are putting behind it.
         </AppText>
       </View>
 
@@ -692,15 +678,15 @@ export function CreateChallengeScreen({
 
         <Toggle
           testID="confirm-time-zone"
-          label="Confirm time zone"
+          label="This is where I wake up"
           value={draft.timeZoneConfirmed}
           onValueChange={(confirmed) => dispatch({ type: "setTimeZoneConfirmed", confirmed })}
         >
           <AppText variant="small" testID="time-zone">
-            Deadlines are read in {draft.timeZone}.
+            Time zone: {draft.timeZone}
           </AppText>
           <AppText variant="caption" tone="muted">
-            A deadline in the wrong zone is a missed day, so confirm this is where you wake up.
+            This is where I wake up
           </AppText>
         </Toggle>
       </Card>
@@ -767,7 +753,7 @@ export function CreateChallengeScreen({
           />
         ) : (
           <AppText variant="small" tone="muted" testID="no-deposit-offered">
-            Nothing but the habit. Challenges in this version carry no deposit.
+            Zero for this version. Real deposit coming in future releases!
           </AppText>
         )}
         {readiness.configuration.ok ? null : (
@@ -800,9 +786,6 @@ export function CreateChallengeScreen({
           <Banner tone="warning" testID="projection-unavailable">
             <AppText variant="small" tone="warning" accessibilityRole="alert">
               {projectionState.message}
-            </AppText>
-            <AppText variant="small" tone="muted">
-              {funded ? PROJECTION_FUNDED_CONSEQUENCE : PROJECTION_UNFUNDED_CONSEQUENCE}
             </AppText>
             <Button testID="projection-retry" label="Try again" onPress={askForProjection} />
           </Banner>
@@ -872,28 +855,28 @@ export function CreateChallengeScreen({
 
       <Card>
         <SectionTitle title="Before you start" />
-        <AppText variant="small" tone="muted">
-          Turn each one on to say you understand it.
-        </AppText>
-        {applicable.map((item, index) => (
-          <View key={item.id} style={styles.group}>
-            {index === 0 ? null : <Divider />}
-            <Toggle
-              testID={`disclosure-${item.id}`}
-              label={item.statement}
-              value={draft.acknowledgedDisclosures.includes(item.id)}
-              onValueChange={(next) =>
-                dispatch(
-                  next
-                    ? { type: "acknowledgeDisclosure", id: item.id }
-                    : { type: "withdrawDisclosure", id: item.id },
-                )
-              }
-            >
-              <AppText variant="small">{item.statement}</AppText>
-            </Toggle>
-          </View>
+        {applicable.map((item) => (
+          <AppText key={item.id} variant="small" testID={`disclosure-${item.id}`}>
+            {item.statement}
+          </AppText>
         ))}
+        <Divider />
+        <Toggle
+          testID="disclosures-ack"
+          label="I understand"
+          value={readiness.outstandingDisclosureIds.length === 0}
+          onValueChange={(next) => {
+            for (const item of applicable) {
+              dispatch(
+                next
+                  ? { type: "acknowledgeDisclosure", id: item.id }
+                  : { type: "withdrawDisclosure", id: item.id },
+              );
+            }
+          }}
+        >
+          <AppText variant="small">I understand</AppText>
+        </Toggle>
       </Card>
 
       {notice === null ? null : (
@@ -1189,7 +1172,7 @@ function nextStep({
     return "Confirm your time zone to continue.";
   }
   if (readiness.outstandingDisclosureIds.length > 0) {
-    return "Acknowledge each statement above to continue.";
+    return "Turn on I understand above to continue.";
   }
   if (withinDuration) {
     return "";
@@ -1220,7 +1203,7 @@ function WalkOnThisPhone({
   if (movement.readiness === "checking") {
     return (
       <AppText variant="small" tone="muted" testID="device-checking">
-        Checking whether this phone can count your walk.
+        Checking this phone.
       </AppText>
     );
   }

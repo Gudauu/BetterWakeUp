@@ -672,9 +672,7 @@ describe("home is the door to creating a challenge", () => {
     // The form is filled in far enough to be startable: zero deposit, so no
     // payment step stands between the tap and a challenge.
     await fireEvent(screen.getByTestId("confirm-time-zone"), "valueChange", true);
-    for (const disclosure of screen.getAllByTestId(/^disclosure-/)) {
-      await fireEvent(disclosure, "valueChange", true);
-    }
+    await fireEvent(screen.getByTestId("disclosures-ack"), "valueChange", true);
     await waitFor(() => expect(screen.getByTestId("start-challenge")).toBeOnTheScreen());
     await userEvent.press(screen.getByTestId("start-challenge"));
 
@@ -1444,7 +1442,9 @@ describe("ending the challenge from its page", () => {
 
     await userEvent.press(screen.getByTestId("details-end"));
 
-    expect(screen.getByTestId("details-end-consequence")).toHaveTextContent(/charges nothing/);
+    expect(screen.getByTestId("details-end-consequence")).toHaveTextContent(
+      /ends the challenge for good/,
+    );
     expect(screen.getByTestId("details-end-confirm")).toHaveTextContent("End the challenge");
   });
 
@@ -1987,7 +1987,9 @@ describe("the challenge page and the device's reminders", () => {
     await renderHome(running(), { notifier });
     await openDetails();
 
-    expect(screen.getByTestId("details-reminders-denied")).toHaveTextContent(/device settings/);
+    expect(screen.getByTestId("details-reminders-denied")).toHaveTextContent(
+      /Turn them on in settings/,
+    );
     expect(screen.queryByTestId("details-enable-reminders")).toBeNull();
   });
 
@@ -2303,7 +2305,9 @@ describe("what the challenge page says a missed morning would cost", () => {
     await renderHome(showing(challengeView({ currentTask: taskView() })));
 
     await openDetails();
-    expect(screen.getByTestId("details-miss-cost")).toHaveTextContent(/costs no money/);
+    expect(screen.getByTestId("details-miss-cost")).toHaveTextContent(
+      /A missed morning ends the challenge/,
+    );
   });
 
   it("says nothing while the recovery offer is already on screen", async () => {

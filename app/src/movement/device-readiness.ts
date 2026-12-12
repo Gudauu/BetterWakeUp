@@ -86,23 +86,23 @@ export const MOVEMENT_READINESS_NOTICE: Readonly<
   // is about to have money behind it.
   ready: {
     tone: "info",
-    text: "This phone can count your walk, and motion access is on.",
+    text: "Step counting is on.",
   },
   askable: {
     tone: "info",
-    text: "Your walk is counted with this phone's motion sensor. Turn it on now so the first morning is not the first time you are asked.",
+    text: "Allow motion access now, so day one is not the first ask.",
   },
   refused: {
     tone: "warning",
-    text: "Motion access is off, so this phone cannot count a walk. Turn it on before your first morning or no day can be completed.",
+    text: "Motion access is off. Turn it on or no day can count.",
   },
   unsupported: {
     tone: "danger",
-    text: "This phone has no step counter, so a walk taken here cannot be verified and no day could ever be completed. Sign in on a phone that counts steps to start a challenge.",
+    text: "This phone has no step counter, so it cannot start a challenge. Use another phone.",
   },
   unknown: {
     tone: "warning",
-    text: "This phone would not say whether it can count steps. Check again before you put money behind it.",
+    text: "Could not check this phone. Check again.",
   },
 } as const;
 

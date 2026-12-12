@@ -41,13 +41,13 @@ describe("skipCutoffFor", () => {
 describe("noRegretReading", () => {
   it("names the clock time the earliest morning stops being skippable", () => {
     expect(noRegretReading(480, [{ deadline: "07:00" }])).toBe(
-      "That is 8 hours: a 7:00 AM morning stops being skippable at 11:00 PM the day before.",
+      "A 7:00 AM morning can be skipped until 11:00 PM the day before.",
     );
   });
 
   it("reads the tightest morning, since every other one gets more notice", () => {
     expect(noRegretReading(60, [{ deadline: "09:00" }, { deadline: "06:30" }])).toContain(
-      "a 6:30 AM morning stops being skippable at 5:30 AM the same morning",
+      "A 6:30 AM morning can be skipped until 5:30 AM the same morning",
     );
   });
 

@@ -206,9 +206,9 @@ describe("the disclosures", () => {
   });
 
   it("names every applicable item that has not been acknowledged", () => {
-    const outstanding = outstandingDisclosures(2000, ["synchronization-required"]);
+    const outstanding = outstandingDisclosures(2000, ["server-confirms-day"]);
 
-    expect(outstanding.map((item) => item.id)).not.toContain("synchronization-required");
+    expect(outstanding.map((item) => item.id)).not.toContain("server-confirms-day");
     expect(outstanding).toHaveLength(disclosuresFor(2000).length - 1);
   });
 });

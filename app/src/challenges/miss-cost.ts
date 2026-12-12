@@ -49,7 +49,7 @@ export function missCost(challenge: ChallengeView): MissCost | null {
   const staked = challenge.configuration.deposit.amount;
   if (staked === 0) {
     return {
-      text: "Nothing is staked on this challenge, so a missed morning costs no money. It does end the challenge: Emergency Recovery is only offered where a deposit is at stake.",
+      text: "A missed morning ends the challenge.",
       tone: "muted",
     };
   }

@@ -123,15 +123,17 @@ function configuration(overrides: Partial<ChallengeConfiguration> = {}): Challen
  * about what the app does with a result it holds, and no server behavior can
  * confirm or refute it.
  */
-const CLIENT_SIDE_PROMISES: Readonly<Record<string, { file: string; test: string }>> = {
-  "connection-can-prevent-sync": {
-    file: "app/test/completion-sync.test.ts",
-    test: "keeps a record pending when the request never reached the server, and sends it again",
-  },
-  "closing-app-can-leave-unsynced": {
-    file: "app/test/pending-completion-store.test.ts",
-    test: "keeps a record across a process that never came back",
-  },
+const CLIENT_SIDE_PROMISES: Readonly<Record<string, readonly { file: string; test: string }[]>> = {
+  "keep-app-open": [
+    {
+      file: "app/test/completion-sync.test.ts",
+      test: "keeps a record pending when the request never reached the server, and sends it again",
+    },
+    {
+      file: "app/test/pending-completion-store.test.ts",
+      test: "keeps a record across a process that never came back",
+    },
+  ],
 };
 
 /** Filled by each case below; the completeness test reads it. */
@@ -173,9 +175,7 @@ describe("the acknowledgment screen names a version this build publishes", () =>
 
 describe("a day is not complete until the server says so", () => {
   it("misses a task whose result never arrived, however far the user walked", async () => {
-    audits("local-completion-insufficient");
-    audits("synchronization-required");
-    audits("confirming-both-checks");
+    audits("server-confirms-day");
 
     const { db } = testDatabase();
     const { accountId, challengeId } = await insertChallenge(db, { depositMinorUnits: 0 });
@@ -193,8 +193,6 @@ describe("a day is not complete until the server says so", () => {
   });
 
   it(`accepts a result up to ${RECEIPT_GRACE_SECONDS} seconds late and no later`, async () => {
-    audits("receipt-grace");
-
     const { db } = testDatabase();
     const arranged = await arrangeSession(db);
     const onTime = await postCompletion(db, arranged, graceEnds(1), {
@@ -317,7 +315,6 @@ describe("what a funded challenge costs", () => {
   });
 
   it(`refuses any challenge projected past ${MAXIMUM_CHALLENGE_DURATION_DAYS} days`, async () => {
-    audits("maximum-duration");
     audits("deposit-is-held");
 
     const startingAt = new Date("2026-01-01T00:00:00.000Z");
@@ -381,8 +378,10 @@ describe("every promise is accounted for", () => {
   it("finds the app-suite test each client-side promise names", () => {
     for (const [id, evidence] of Object.entries(CLIENT_SIDE_PROMISES)) {
       expect(DISCLOSURES.some((item) => item.id === id)).toBe(true);
-      const source = readFileSync(join(repositoryRoot(), evidence.file), "utf8");
-      expect(source).toContain(evidence.test);
+      for (const { file, test } of evidence) {
+        const source = readFileSync(join(repositoryRoot(), file), "utf8");
+        expect(source).toContain(test);
+      }
     }
   });
 

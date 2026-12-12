@@ -13,7 +13,6 @@
  * offered in a state the server refuses all pass their own tests and fail here.
  */
 
-import { disclosuresFor } from "@betterwakeup/contract";
 import { fireEvent, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { WelcomeScreen } from "../src/screens/welcome-screen.tsx";
@@ -95,9 +94,7 @@ describe("one account's life through the app's own screens", () => {
     await waitFor(() => expect(screen.queryByTestId("projection")).not.toBeNull());
 
     await fireEvent(screen.getByTestId("confirm-time-zone"), "valueChange", true);
-    for (const disclosure of disclosuresFor(0)) {
-      await fireEvent(screen.getByTestId(`disclosure-${disclosure.id}`), "valueChange", true);
-    }
+    await fireEvent(screen.getByTestId("disclosures-ack"), "valueChange", true);
 
     await user.press(screen.getByTestId("start-challenge"));
 
@@ -213,9 +210,7 @@ describe("one account's life through the app's own screens", () => {
     // A one day challenge, so the first walk is also the last one.
     await fireEvent.changeText(screen.getByTestId("field-required-task-count"), "1");
     await fireEvent(screen.getByTestId("confirm-time-zone"), "valueChange", true);
-    for (const disclosure of disclosuresFor(0)) {
-      await fireEvent(screen.getByTestId(`disclosure-${disclosure.id}`), "valueChange", true);
-    }
+    await fireEvent(screen.getByTestId("disclosures-ack"), "valueChange", true);
     await user.press(screen.getByTestId("start-challenge"));
 
     // What was created is read before home takes over: the press hands the
@@ -264,9 +259,7 @@ describe("one account's life through the app's own screens", () => {
     await user.press(await screen.findByTestId("home-create-challenge"));
     await waitFor(() => expect(screen.queryByTestId("projection")).not.toBeNull());
     await fireEvent(screen.getByTestId("confirm-time-zone"), "valueChange", true);
-    for (const disclosure of disclosuresFor(0)) {
-      await fireEvent(screen.getByTestId(`disclosure-${disclosure.id}`), "valueChange", true);
-    }
+    await fireEvent(screen.getByTestId("disclosures-ack"), "valueChange", true);
     await user.press(screen.getByTestId("start-challenge"));
 
     // What was created is read before home takes over: the press hands the
@@ -309,9 +302,7 @@ describe("one account's life through the app's own screens", () => {
     await user.press(await screen.findByTestId("home-create-challenge"));
     await waitFor(() => expect(screen.queryByTestId("projection")).not.toBeNull());
     await fireEvent(screen.getByTestId("confirm-time-zone"), "valueChange", true);
-    for (const disclosure of disclosuresFor(0)) {
-      await fireEvent(screen.getByTestId(`disclosure-${disclosure.id}`), "valueChange", true);
-    }
+    await fireEvent(screen.getByTestId("disclosures-ack"), "valueChange", true);
     await user.press(screen.getByTestId("start-challenge"));
     await user.press(await screen.findByTestId("created-done"));
     expect(await screen.findByTestId("home-summary")).toBeOnTheScreen();
@@ -326,7 +317,9 @@ describe("one account's life through the app's own screens", () => {
 
     // Nothing is staked, and the confirmation says so before anything is sent.
     await user.press(screen.getByTestId("details-end"));
-    expect(screen.getByTestId("details-end-consequence")).toHaveTextContent(/charges nothing/);
+    expect(screen.getByTestId("details-end-consequence")).toHaveTextContent(
+      /ends the challenge for good/,
+    );
     expect(server.names()).not.toContain("abandonChallenge");
     await user.press(screen.getByTestId("details-end-confirm"));
 
@@ -366,9 +359,7 @@ describe("one account's life through the app's own screens", () => {
     expect(screen.queryByTestId("field-deposit")).toBeNull();
     expect(screen.queryByTestId("deposit-and-start")).toBeNull();
     await fireEvent(screen.getByTestId("confirm-time-zone"), "valueChange", true);
-    for (const disclosure of disclosuresFor(0)) {
-      await fireEvent(screen.getByTestId(`disclosure-${disclosure.id}`), "valueChange", true);
-    }
+    await fireEvent(screen.getByTestId("disclosures-ack"), "valueChange", true);
     await user.press(screen.getByTestId("start-challenge"));
     await user.press(await screen.findByTestId("created-done"));
     expect(await screen.findByTestId("home-summary")).toBeOnTheScreen();
@@ -392,9 +383,7 @@ describe("one account's life through the app's own screens", () => {
     await user.press(await screen.findByTestId("home-create-challenge"));
     await waitFor(() => expect(screen.queryByTestId("projection")).not.toBeNull());
     await fireEvent(screen.getByTestId("confirm-time-zone"), "valueChange", true);
-    for (const disclosure of disclosuresFor(0)) {
-      await fireEvent(screen.getByTestId(`disclosure-${disclosure.id}`), "valueChange", true);
-    }
+    await fireEvent(screen.getByTestId("disclosures-ack"), "valueChange", true);
     await user.press(screen.getByTestId("start-challenge"));
     await user.press(await screen.findByTestId("created-done"));
     expect(await screen.findByTestId("home-summary")).toBeOnTheScreen();

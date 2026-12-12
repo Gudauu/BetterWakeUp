@@ -32,8 +32,7 @@ describe("what a miss would cost", () => {
   it("says a challenge staking nothing still ends on a miss", () => {
     const cost = missCost(challengeView());
 
-    expect(cost?.text).toContain("costs no money");
-    expect(cost?.text).toContain("It does end the challenge");
+    expect(cost?.text).toContain("ends the challenge");
     expect(cost?.tone).toBe("muted");
   });
 

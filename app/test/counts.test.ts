@@ -69,6 +69,14 @@ describe("a number that does not read", () => {
     );
   });
 
+  it("refuses more days than a challenge can run, and says so at the field", () => {
+    expect(readCount("30", DAYS_TO_COMPLETE)).toEqual({ count: 30, problem: null });
+    expect(readCount("31", DAYS_TO_COMPLETE)).toEqual({
+      count: null,
+      problem: "A challenge can ask for at most 30 days.",
+    });
+  });
+
   it("says nothing about a path into the request body", () => {
     const sentences = [
       COUNT_NOT_A_NUMBER,

@@ -60,11 +60,11 @@ describe("the first morning", () => {
 });
 
 describe("what was taken on", () => {
-  it("states the step target and that a late walk counts for nothing", () => {
+  it("states the step target and that the app has to be open before the deadline", () => {
     const result = creationResult({ challenge: started, now: NOW });
 
     expect(result.proof).toContain("250 steps");
-    expect(result.proof).toMatch(/once the deadline has passed/);
+    expect(result.proof).toMatch(/app open, before the deadline/);
   });
 
   it("counts a one step target as one step", () => {
@@ -72,24 +72,22 @@ describe("what was taken on", () => {
       configuration: { ...challengeView().configuration, stepTarget: 1 },
     });
 
-    expect(creationResult({ challenge, now: NOW }).proof).toContain("1 step ");
+    expect(creationResult({ challenge, now: NOW }).proof).toContain("1 step,");
   });
 
-  it("names the number of mornings, the end date, and what a pause does to it", () => {
+  it("names the number of mornings and the end date", () => {
     const result = creationResult({ challenge: started, now: NOW });
 
     expect(result.length).toContain("30 mornings");
     expect(result.length).toContain("Monday, October 12");
-    expect(result.length).toMatch(/one day later/);
   });
 
-  it("words a single morning as one, and promises no pause arithmetic for it", () => {
+  it("words a single morning as one", () => {
     const challenge = challengeView({
       progress: { ...challengeView().progress, requiredTaskCount: 1 },
     });
 
-    expect(creationResult({ challenge, now: NOW }).length).toMatch(/one morning in all/);
-    expect(creationResult({ challenge, now: NOW }).length).not.toMatch(/never pause/);
+    expect(creationResult({ challenge, now: NOW }).length).toMatch(/^1 morning, ending/);
   });
 });
 
@@ -105,20 +103,20 @@ describe("what is at stake", () => {
     const result = creationResult({ challenge: funded, now: NOW });
 
     expect(result.stake).toContain("$20.00");
-    expect(result.stake).toMatch(/held on your card, not charged/);
-    expect(result.stake).toMatch(/only if this challenge ends short/);
+    expect(result.stake).toMatch(/held on your card/);
+    expect(result.stake).toMatch(/only if the challenge ends short/);
   });
 
   it("says nothing can be charged when nothing was staked", () => {
     const result = creationResult({ challenge: started, now: NOW });
 
-    expect(result.stake).toMatch(/Nothing is staked/);
+    expect(result.stake).toBe("Nothing");
     expect(result.stake).not.toContain("$");
   });
 });
 
 describe("the reminders", () => {
-  it("states the one reminder, at the walk's opening, as a condition rather than as a promise", () => {
+  it("states the one reminder, at the walk's opening", () => {
     const result = creationResult({
       challenge: challengeView({
         ...started,
@@ -127,9 +125,6 @@ describe("the reminders", () => {
       now: NOW,
     });
 
-    // The alarms only exist on a phone that has allowed notifications, so the
-    // sentence must not read as one that is already set.
-    expect(result.reminders).toMatch(/Once notifications are allowed/);
-    expect(result.reminders).toContain("when each walk opens, 10 minutes before its deadline");
+    expect(result.reminders).toBe("Reminders ring when each walk opens.");
   });
 });

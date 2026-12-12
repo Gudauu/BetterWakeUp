@@ -24,7 +24,7 @@
 
 import type { ChallengeView } from "@betterwakeup/contract";
 import { type TimeLeft, timeLeftUntil } from "../completions/time-left.ts";
-import { formatDay, formatDuration, formatTimeOfDay } from "../ui/format.ts";
+import { formatDay, formatTimeOfDay } from "../ui/format.ts";
 import { formatMoney } from "./draft.ts";
 
 /** What a created challenge came to, in the order a user asks after starting it. */
@@ -71,19 +71,19 @@ export function creationResult(input: {
           // `formatDeadline`, which would repeat the date it has just given.
           `Your first morning is ${formatDay(task.date)}, due by ${formatTimeOfDay(task.deadline, zone)}.`,
     countdown: task === null ? null : timeLeftUntil(task, now),
-    proof: `Each morning asks for ${stepsSentence(configuration.stepTarget)} walked with the app open before its deadline. Nothing counts once the deadline has passed.`,
+    proof: `${stepsSentence(configuration.stepTarget)}, app open, before the deadline`,
     length:
       days === 1
-        ? `That is one morning in all, so this challenge ends on ${formatDay(challenge.projectedEndDate)}.`
-        : `That is ${days} mornings in all, ending ${formatDay(challenge.projectedEndDate)} if you never pause. Every day you spend paused moves that date one day later.`,
+        ? `1 morning, ending ${formatDay(challenge.projectedEndDate)}`
+        : `${days} mornings, ending ${formatDay(challenge.projectedEndDate)}`,
     stake:
       staked === 0
-        ? "Nothing is staked on this challenge, so nothing can ever be charged for it. What you have put up is the habit."
-        : `${formatMoney(staked)} is held on your card, not charged. It is taken only if this challenge ends short, and released when it ends any other way.`,
+        ? "Nothing"
+        : `${formatMoney(staked)}, held on your card and taken only if the challenge ends short`,
     // Stated as a condition rather than as a promise: the alarms are only ever
     // set on a phone that has allowed notifications, and the challenge page is
     // where that is asked for and reported.
-    reminders: `Once notifications are allowed on this phone, it wakes you when each walk opens, ${formatDuration(configuration.walkWindowMinutes)} before its deadline. The challenge page says whether they are on.`,
+    reminders: "Reminders ring when each walk opens.",
   };
 }
 

@@ -50,7 +50,7 @@ describe("what each answer says", () => {
   it("tells a phone with no step counter what to do instead", () => {
     // Otherwise the sentence is a dead end: there is no press on this device
     // that fixes a missing sensor.
-    expect(MOVEMENT_READINESS_NOTICE.unsupported.text).toMatch(/Sign in on a phone/);
+    expect(MOVEMENT_READINESS_NOTICE.unsupported.text).toMatch(/Use another phone/);
   });
 });
 

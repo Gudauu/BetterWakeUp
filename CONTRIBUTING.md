@@ -742,7 +742,7 @@ Disclosures are data (`packages/contract/src/policy.ts`), not screen copy, and
 each is scoped to `all` or `funded`. They live in the contract rather than in the
 app because a promise is two-sided: the app shows it, the server has to honor it,
 and the version accepted is stored beside the challenge forever. Every statement
-`product.md` requires before a deposit is one item, and
+`product.md` requires before a challenge is one item, and
 `DISCLOSURE_POLICY_VERSION` names the exact list. Editing, adding, or removing an
 item means a later user accepted something different, so move the version with
 the list and add the new one to `KNOWN_POLICY_VERSIONS`. That version is the

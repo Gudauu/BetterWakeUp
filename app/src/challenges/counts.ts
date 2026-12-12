@@ -17,6 +17,7 @@
  * @see readWakeTime in ./wake-time.ts, which does the same job for a deadline.
  */
 
+import { MAXIMUM_CHALLENGE_DURATION_DAYS } from "@betterwakeup/contract";
 import { NO_REGRET_MISSING } from "./no-regret.ts";
 
 /** What the app should show for text that is not a number at all. */
@@ -40,12 +41,18 @@ export interface CountSpec {
   readonly missing: string;
   /** Shown for a number below the minimum. */
   readonly tooSmall: string;
+  /** The largest number accepted, when the field has a ceiling. */
+  readonly maximum?: number;
+  /** Shown for a number above the maximum. */
+  readonly tooLarge?: string;
 }
 
 export const DAYS_TO_COMPLETE: CountSpec = {
   minimum: 1,
   missing: "Type how many days you want to complete.",
   tooSmall: "A challenge needs at least one day to complete.",
+  maximum: MAXIMUM_CHALLENGE_DURATION_DAYS,
+  tooLarge: `A challenge can ask for at most ${MAXIMUM_CHALLENGE_DURATION_DAYS} days.`,
 };
 
 export const STEP_TARGET: CountSpec = {
@@ -95,5 +102,11 @@ export function readCount(text: string, spec: CountSpec): CountReading {
   if (!Number.isSafeInteger(count)) {
     return { count: null, problem: COUNT_TOO_LARGE };
   }
-  return count < spec.minimum ? { count: null, problem: spec.tooSmall } : { count, problem: null };
+  if (count < spec.minimum) {
+    return { count: null, problem: spec.tooSmall };
+  }
+  if (spec.maximum !== undefined && count > spec.maximum) {
+    return { count: null, problem: spec.tooLarge ?? COUNT_TOO_LARGE };
+  }
+  return { count, problem: null };
 }

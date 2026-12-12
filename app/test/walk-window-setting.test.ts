@@ -50,13 +50,13 @@ describe("the presets", () => {
 describe("the reading", () => {
   it("names the clock time the earliest morning opens at", () => {
     expect(walkWindowReading(10, [{ deadline: "08:00" }, { deadline: "07:00" }])).toBe(
-      "A 7:00 AM morning opens at 6:50 AM. Steps before then do not count.",
+      "A 7:00 AM morning opens at 6:50 AM.",
     );
   });
 
   it("says the night before when the window crosses midnight", () => {
     expect(walkWindowReading(60, [{ deadline: "00:30" }])).toBe(
-      "A 12:30 AM morning opens at 11:30 PM the night before. Steps before then do not count.",
+      "A 12:30 AM morning opens at 11:30 PM the night before.",
     );
   });
 

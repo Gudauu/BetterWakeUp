@@ -17,12 +17,7 @@
  */
 
 import { z } from "zod";
-import {
-  DONATED_SHARE_OF_FORFEIT_PERCENT,
-  MAXIMUM_CHALLENGE_DURATION_DAYS,
-  RECEIPT_GRACE_SECONDS,
-  RECOVERY_WINDOW_HOURS,
-} from "./primitives.ts";
+import { DONATED_SHARE_OF_FORFEIT_PERCENT, RECOVERY_WINDOW_HOURS } from "./primitives.ts";
 
 /**
  * The terms version sent with a challenge and stored beside it forever.
@@ -31,7 +26,7 @@ import {
  * user of a later build accepted something different, so the version moves
  * with the list rather than with the app's own version number.
  */
-export const DISCLOSURE_POLICY_VERSION = "disclosures.5";
+export const DISCLOSURE_POLICY_VERSION = "disclosures.7";
 
 /**
  * Every version this build knows how to interpret, newest last.
@@ -46,6 +41,8 @@ export const KNOWN_POLICY_VERSIONS = [
   "disclosures.2",
   "disclosures.3",
   "disclosures.4",
+  "disclosures.5",
+  "disclosures.6",
   DISCLOSURE_POLICY_VERSION,
 ] as const;
 
@@ -65,35 +62,15 @@ export interface DisclosureItem {
 
 export const DISCLOSURES: readonly DisclosureItem[] = [
   {
-    id: "local-completion-insufficient",
+    id: "server-confirms-day",
     scope: "all",
-    statement: "Walking the steps on this phone is not enough on its own to complete a day.",
+    statement: "A day counts only once the server confirms it before the deadline.",
   },
   {
-    id: "synchronization-required",
+    id: "keep-app-open",
     scope: "all",
     statement:
-      "The server must receive and acknowledge the day's result before that day's deadline.",
-  },
-  {
-    id: "receipt-grace",
-    scope: "all",
-    statement: `A result that arrives up to ${RECEIPT_GRACE_SECONDS} seconds after the deadline still counts, but the walk itself must have finished at or before the deadline.`,
-  },
-  {
-    id: "connection-can-prevent-sync",
-    scope: "all",
-    statement: "A poor or unavailable connection can stop a result from reaching the server.",
-  },
-  {
-    id: "closing-app-can-leave-unsynced",
-    scope: "all",
-    statement: "Closing the app before the result is acknowledged can leave it unsent.",
-  },
-  {
-    id: "confirming-both-checks",
-    scope: "all",
-    statement: "It is my responsibility to keep the app open until both checks appear.",
+      "Keep the app open until both checks appear. A poor connection or closing early can leave a result unsent.",
   },
   {
     id: "all-or-nothing-forfeit",
@@ -106,11 +83,6 @@ export const DISCLOSURES: readonly DisclosureItem[] = [
     scope: "funded",
     statement:
       "The full deposit is held against my card for the length of the challenge, and the hold is renewed while it runs.",
-  },
-  {
-    id: "maximum-duration",
-    scope: "all",
-    statement: `A challenge may not be projected to end more than ${MAXIMUM_CHALLENGE_DURATION_DAYS} days after it starts.`,
   },
   {
     id: "recovery-offer-window",

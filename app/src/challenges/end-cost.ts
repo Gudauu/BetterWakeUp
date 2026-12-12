@@ -19,7 +19,7 @@ import { formatMoney } from "./draft.ts";
 export function endChallengeText(challenge: ChallengeView): string {
   const staked = challenge.configuration.deposit.amount;
   if (staked === 0) {
-    return "Nothing is staked on this challenge, so ending it charges nothing. It cannot be undone: the challenge is over, and a new one starts from the first morning.";
+    return "This ends the challenge for good.";
   }
 
   const amount = formatMoney(staked);

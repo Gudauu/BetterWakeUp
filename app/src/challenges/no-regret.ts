@@ -28,8 +28,7 @@ import { formatDeadline, formatDuration, formatWallClock } from "../ui/format.ts
 const MINUTES_PER_DAY = 1440;
 
 /** The hint under the field, which is the whole of what the setting is for. */
-export const NO_REGRET_HINT =
-  "How much notice you have to give to skip a morning. Once a morning is inside its notice, it stays live and has to be walked.";
+export const NO_REGRET_HINT = "Notice needed to skip a morning.";
 
 /** What to say when the field is empty, in the same terms as the hint. */
 export const NO_REGRET_MISSING = "Type how many minutes of notice you need to skip a morning.";
@@ -85,7 +84,7 @@ export function noRegretReading(
   if (earliest === null || cutoff === null) {
     return `That is ${formatDuration(minutes)} of notice before a morning stops being skippable.`;
   }
-  return `That is ${formatDuration(minutes)}: a ${formatWallClock(earliest)} morning stops being skippable at ${formatWallClock(cutoff.wallClock)} ${dayPhrase(cutoff.daysBefore)}.`;
+  return `A ${formatWallClock(earliest)} morning can be skipped until ${formatWallClock(cutoff.wallClock)} ${dayPhrase(cutoff.daysBefore)}.`;
 }
 
 /** How long is left on an open task's notice. */

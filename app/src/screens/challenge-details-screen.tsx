@@ -416,15 +416,12 @@ function Reminders({
       <Card testID="details-reminders">
         {reminders.permission === "granted" ? (
           <AppText variant="small" testID="details-reminders-on">
-            {time === null
-              ? "Reminders are on. You will be nudged before your next walk."
-              : `Reminders are on. You will be nudged at ${time}, when your walk opens.`}
+            {time === null ? "Reminders are on." : `Reminder at ${time}, when your walk opens.`}
           </AppText>
         ) : reminders.permission === "denied" ? (
           <>
             <AppText variant="small" tone="muted" testID="details-reminders-denied">
-              Reminders are off. Turn on notifications for BetterWakeUp in your device settings and
-              you will be nudged as each walk opens.
+              Reminders are off. Turn them on in settings.
             </AppText>
             <OpenSettingsAction
               testID="details-reminders-settings"
@@ -436,8 +433,8 @@ function Reminders({
           <>
             <AppText variant="small" testID="details-reminders-offer">
               {time === null
-                ? "Get a reminder as each walk opens, so a walk is never missed by forgetting it."
-                : `Get a reminder at ${time}, when your walk opens, so a walk is never missed by forgetting it.`}
+                ? "Get a reminder as each walk opens."
+                : `Get a reminder at ${time}, when your walk opens.`}
             </AppText>
             <Button
               testID="details-enable-reminders"

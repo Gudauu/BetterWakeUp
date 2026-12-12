@@ -24,8 +24,7 @@ export const DEFAULT_WALK_WINDOW_MINUTES = 10;
 export const WALK_WINDOW_PRESETS: readonly number[] = [5, 10, 15, 30, 60];
 
 /** The hint under the control, which is the whole of what the setting is for. */
-export const WALK_WINDOW_HINT =
-  "How long before each deadline your walk opens. Steps taken before then do not count, so this is when you have to be up.";
+export const WALK_WINDOW_HINT = "Opens before each deadline.";
 
 /** The contract's complaint, in the words the form uses. */
 export const WALK_WINDOW_OUT_OF_RANGE = `The walk window has to be between ${MINIMUM_WALK_WINDOW_MINUTES} and ${MAXIMUM_WALK_WINDOW_MINUTES} minutes.`;
@@ -71,7 +70,7 @@ export function walkWindowReading(
     return `Your walk opens ${formatDuration(minutes)} before each deadline.`;
   }
   const night = opens.daysBefore > 0 ? " the night before" : "";
-  return `A ${formatWallClock(earliest)} morning opens at ${formatWallClock(opens.wallClock)}${night}. Steps before then do not count.`;
+  return `A ${formatWallClock(earliest)} morning opens at ${formatWallClock(opens.wallClock)}${night}.`;
 }
 
 /** The setting as the challenge page states it. */

@@ -139,13 +139,13 @@ Background execution is never required.
 ### Disclosure
 
 Network delivery cannot be guaranteed in every environment, so the user carries the responsibility of opening the app early enough and keeping it open until both checks appear.
-Before accepting a challenge, the app must clearly explain that:
+Before accepting a challenge, the user acknowledges two short statements, with a single "I understand" switch:
 
-- Local task completion alone is insufficient.
-- The server synchronization check is required before the deadline.
-- A poor or unavailable connection can prevent synchronization.
-- Closing the app before acknowledgment can leave the result unsynchronized.
-- The user is responsible for confirming that both checks appear.
+- A day counts only once the server confirms it before the deadline, so local task completion alone is insufficient.
+- The user keeps the app open until both checks appear, because a poor connection or closing early can leave a result unsent.
+
+The results are still accepted up to the receipt grace after the deadline, and the user is not asked to acknowledge that.
+Funded challenges add their own statements about the deposit.
 
 The interface should warn the user when a deadline is near and synchronization is still pending.
 

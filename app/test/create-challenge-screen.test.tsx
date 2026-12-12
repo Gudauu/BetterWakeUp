@@ -123,23 +123,19 @@ describe("the action that commits", () => {
     });
 
     expect(screen.queryByTestId("deposit-and-start")).toBeNull();
-    expect(screen.getByTestId("not-ready")).toHaveTextContent(/Acknowledge each statement/);
+    expect(screen.getByTestId("not-ready")).toHaveTextContent(/Turn on I understand/);
   });
 
   it("appears once the last one is acknowledged, and goes again if it is withdrawn", async () => {
     const draft = readyDraft(2000);
-    const last = draft.acknowledgedDisclosures.at(-1) as string;
-    await renderScreen({
-      ...draft,
-      acknowledgedDisclosures: draft.acknowledgedDisclosures.slice(0, -1),
-    });
+    await renderScreen({ ...draft, acknowledgedDisclosures: [] });
 
     expect(screen.queryByTestId("deposit-and-start")).toBeNull();
 
-    await fireEvent(screen.getByTestId(`disclosure-${last}`), "valueChange", true);
+    await fireEvent(screen.getByTestId("disclosures-ack"), "valueChange", true);
     expect(screen.getByTestId("deposit-and-start")).toBeOnTheScreen();
 
-    await fireEvent(screen.getByTestId(`disclosure-${last}`), "valueChange", false);
+    await fireEvent(screen.getByTestId("disclosures-ack"), "valueChange", false);
     expect(screen.queryByTestId("deposit-and-start")).toBeNull();
   });
 
@@ -491,9 +487,6 @@ describe("what the screen shows about the plan", () => {
     // An unfunded challenge is startable without an end date, so the press it
     // came for is still there.
     expect(screen.getByTestId("start-challenge")).toBeOnTheScreen();
-    expect(screen.getByTestId("projection-unavailable")).toHaveTextContent(
-      /only this summary is missing/,
-    );
   });
 
   it("asks again when the retry is pressed, and shows what comes back", async () => {
@@ -543,9 +536,6 @@ describe("what the screen shows about the plan", () => {
 
     expect(screen.queryByTestId("deposit-and-start")).toBeNull();
     expect(screen.getByTestId("not-ready")).toHaveTextContent(/deposit step is not open/);
-    expect(screen.getByTestId("projection-unavailable")).toHaveTextContent(
-      /A deposit cannot be taken until this comes back/,
-    );
   });
 
   it("says what the summary is waiting for while the form is not yet a plan", async () => {
@@ -609,7 +599,7 @@ describe("what the screen shows about the plan", () => {
 
     expect(screen.getByTestId("created-first")).toHaveTextContent(/Tuesday, September 1/);
     expect(screen.getByTestId("created-countdown")).toHaveTextContent(/10 hours/);
-    expect(screen.getByTestId("created-stake")).toHaveTextContent(/Nothing is staked/);
+    expect(screen.getByTestId("created-stake")).toHaveTextContent(/Nothing/);
   });
 
   it("warns when the challenge just made is already due within the hour", async () => {
@@ -841,7 +831,9 @@ describe("the form the user fills in", () => {
   it("reads No Regret Time back in hours, since nobody thinks in 480 minutes", async () => {
     await renderScreen(readyDraft());
 
-    expect(screen.getByTestId("create-challenge")).toHaveTextContent(/That is 8 hours/);
+    expect(screen.getByTestId("create-challenge")).toHaveTextContent(
+      /can be skipped until 11:00 PM the day before/,
+    );
   });
 
   it("says what No Regret Time does, against the mornings already picked", async () => {
@@ -851,12 +843,14 @@ describe("the form the user fills in", () => {
     // which is a promise about a different thing entirely. It is the notice
     // needed to skip a morning, and 480 minutes only becomes concrete as the
     // clock time a 7:00 AM morning stops being skippable.
-    expect(screen.getByTestId("create-challenge")).toHaveTextContent(/notice you have to give/);
+    expect(screen.getByTestId("create-challenge")).toHaveTextContent(
+      /Notice needed to skip a morning/,
+    );
     expect(screen.getByTestId("create-challenge")).not.toHaveTextContent(
       /how long you have to stay up/i,
     );
     expect(screen.getByTestId("create-challenge")).toHaveTextContent(
-      /stops being skippable at 11:00 PM the day before/,
+      /can be skipped until 11:00 PM the day before/,
     );
   });
 
@@ -868,8 +862,8 @@ describe("the form the user fills in", () => {
     // as "0", so the next digit typed made 30 into 03.
     expect(screen.getByTestId("field-required-task-count")).toHaveProp("value", "");
 
-    await fireEvent.changeText(screen.getByTestId("field-required-task-count"), "45");
-    expect(screen.getByTestId("field-required-task-count")).toHaveProp("value", "45");
+    await fireEvent.changeText(screen.getByTestId("field-required-task-count"), "25");
+    expect(screen.getByTestId("field-required-task-count")).toHaveProp("value", "25");
 
     await userEvent.press(screen.getByTestId("start-challenge"));
 
@@ -877,7 +871,16 @@ describe("the form the user fills in", () => {
     expect(
       (created?.input as { body: { configuration: { requiredTaskCount: number } } }).body
         .configuration.requiredTaskCount,
-    ).toBe(45);
+    ).toBe(25);
+  });
+
+  it("says at the Days to complete field when the number is past the limit, and will not start", async () => {
+    await renderScreen(readyDraft());
+
+    await fireEvent.changeText(screen.getByTestId("field-required-task-count"), "45");
+
+    expect(screen.getByText("A challenge can ask for at most 30 days.")).toBeOnTheScreen();
+    expect(screen.queryByTestId("start-challenge")).toBeNull();
   });
 
   it("will not start a challenge against a number the user is midway through replacing", async () => {
@@ -944,7 +947,7 @@ describe("what this phone can do about a walk", () => {
     await renderScreen(readyDraft());
 
     expect(await screen.findByTestId("device-ready")).toBeOnTheScreen();
-    expect(screen.getByTestId("device-readiness")).toHaveTextContent(/can count your walk/);
+    expect(screen.getByTestId("device-readiness")).toHaveTextContent(/Step counting is on/);
     // Nothing is in the way, so the challenge is startable.
     expect(screen.getByTestId("start-challenge")).toBeOnTheScreen();
   });
