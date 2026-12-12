@@ -30,11 +30,10 @@ export interface DeleteAccountScreenProps {
   readonly onBack?: () => void;
   /**
    * Where the one thing that would move an unsettled challenge along lives. A
-   * paused challenge settles only once it is resumed and a recovery offer only
-   * once it is answered, so the screen that says so has to be able to lead
-   * there rather than leaving the user to find it back on home.
+   * recovery offer settles only once it is answered, so the screen that says so
+   * has to be able to lead there rather than leaving the user to find it back
+   * on home.
    */
-  readonly onOpenPause?: () => void;
   readonly onOpenRecovery?: () => void;
 }
 
@@ -55,7 +54,7 @@ export function DeleteAccountScreen(props: DeleteAccountScreenProps) {
 
   const blocker = deletionBlocker(challenge);
   const hold = deletionHold(challenge);
-  const onAct = hold?.action?.route === "pause" ? props.onOpenPause : props.onOpenRecovery;
+  const onAct = props.onOpenRecovery;
 
   const onDelete = useCallback(async () => {
     setBusy(true);

@@ -46,7 +46,6 @@ import {
   DetailRow,
   Screen,
   StatusPill,
-  TextButton,
 } from "../ui/components.tsx";
 import { formatDay, formatTimeOfDay } from "../ui/format.ts";
 import { AccountSection } from "./account-section.tsx";
@@ -60,7 +59,6 @@ export interface ChallengeDetailsScreenProps {
   readonly reminders: RemindersState;
   readonly settings: OpenSettingsState;
   readonly onBack: () => void;
-  readonly onOpenPause: () => void;
   readonly onSignOut: (() => void) | undefined;
   readonly onDeleteAccount: () => void;
   /** Called with the challenge as it ended, once the server has ended it. */
@@ -141,7 +139,6 @@ export function ChallengeDetailsScreen({
   reminders,
   settings,
   onBack,
-  onOpenPause,
   onSignOut,
   onDeleteAccount,
   onEnded,
@@ -293,17 +290,6 @@ export function ChallengeDetailsScreen({
           </AppText>
         )}
       </Card>
-
-      {/* Pausing belongs to a challenge that can still run. A paused one is
-          resumed from the same screen, so the press is offered either way. */}
-      {challenge.status === "active" ? (
-        <TextButton
-          testID="details-open-pause"
-          tone="accent"
-          label={paused ? "Resume the challenge" : "Pause the challenge"}
-          onPress={onOpenPause}
-        />
-      ) : null}
 
       <EndChallenge api={api} challenge={challenge} onEnded={onEnded} />
 

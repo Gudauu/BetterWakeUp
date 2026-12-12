@@ -117,6 +117,17 @@ export function pausedForSentence(pausedDays: number | null): string {
  * so when one is still open the promise of "no deadline counts" would be a
  * lie and the sentence names the exception instead.
  */
+export function liveTaskAtPause(challenge: ChallengeView): boolean {
+  const task = challenge.currentTask;
+  const pausedAt = challenge.pause.pausedAt;
+  if (task === null || pausedAt === null) return false;
+  return Date.parse(task.pauseCutoff) <= Date.parse(pausedAt);
+}
+
+/**
+ * The sentence for what a pause left alone. Pass `liveTaskAtPause`, which asks
+ * whether the first open task's cutoff had passed when the pause was set.
+ */
 export function pausedRestSentence(hasLiveTask: boolean): string {
   if (hasLiveTask) {
     return "Today's walk was already too far along to skip, so its deadline still counts. Everything after it waits until you resume - the challenge never starts again on its own.";

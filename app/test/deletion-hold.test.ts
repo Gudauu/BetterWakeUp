@@ -45,7 +45,9 @@ describe("deletionHold", () => {
     // The date on a paused challenge is not a date to wait for, so the
     // projection must not be offered as one.
     expect(hold?.settles).not.toContain("October");
-    expect(hold?.action).toEqual({ route: "pause", label: "Resume the challenge" });
+    // Pause cannot be started or resumed in the first release, so no action is
+    // offered that would lead to one.
+    expect(hold?.action).toBeNull();
   });
 
   it("sends an open recovery decision to the decision rather than to a date", () => {

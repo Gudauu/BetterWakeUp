@@ -20,7 +20,6 @@ import { z } from "zod";
 import {
   DONATED_SHARE_OF_FORFEIT_PERCENT,
   MAXIMUM_CHALLENGE_DURATION_DAYS,
-  MAXIMUM_PAUSE_DAYS,
   RECEIPT_GRACE_SECONDS,
   RECOVERY_WINDOW_HOURS,
 } from "./primitives.ts";
@@ -32,7 +31,7 @@ import {
  * user of a later build accepted something different, so the version moves
  * with the list rather than with the app's own version number.
  */
-export const DISCLOSURE_POLICY_VERSION = "disclosures.3";
+export const DISCLOSURE_POLICY_VERSION = "disclosures.4";
 
 /**
  * Every version this build knows how to interpret, newest last.
@@ -45,6 +44,7 @@ export const DISCLOSURE_POLICY_VERSION = "disclosures.3";
 export const KNOWN_POLICY_VERSIONS = [
   "disclosures.1",
   "disclosures.2",
+  "disclosures.3",
   DISCLOSURE_POLICY_VERSION,
 ] as const;
 
@@ -93,11 +93,6 @@ export const DISCLOSURES: readonly DisclosureItem[] = [
     id: "confirming-both-checks",
     scope: "all",
     statement: "It is my responsibility to keep the app open until both checks appear.",
-  },
-  {
-    id: "no-automatic-resume",
-    scope: "all",
-    statement: `A paused challenge never resumes on its own, and a single pause reaching ${MAXIMUM_PAUSE_DAYS} days ends the challenge with nothing charged.`,
   },
   {
     id: "all-or-nothing-forfeit",

@@ -22,7 +22,7 @@ import { deletionBlocker } from "./lifecycle-commands.ts";
 
 /** The screen that would move the settling along, when there is one. */
 export interface DeletionHoldAction {
-  readonly route: "pause" | "recovery";
+  readonly route: "recovery";
   readonly label: string;
 }
 
@@ -70,16 +70,16 @@ export function deletionHold(challenge: ChallengeView | null): DeletionHold | nu
     };
   }
 
-  // A pause is the trap: nothing settles while it stands still, and unlike
-  // every other state there is no date to wait for - the challenge sits there
-  // until its owner resumes it or the year runs out.
+  // Pause is not offered in the first release, so no challenge can be in this
+  // state through the app. If one is, nothing settles while it stands still,
+  // and no screen here can move it on.
   if (challenge.pause.pausedAt !== null) {
     return {
       held,
       settles:
-        "The challenge is paused, so nothing settles while it stands still: no day passes and no deadline counts. Resume it and it can finish, or leave it and the pause closes the challenge on its own after a year.",
+        "The challenge is paused, so nothing settles while it stands still: no day passes and no deadline counts.",
       cost: COST,
-      action: { route: "pause", label: "Resume the challenge" },
+      action: null,
     };
   }
 

@@ -281,21 +281,15 @@ describe("home reads the account's current challenge", () => {
     );
   });
 
-  it("says a paused challenge is paused rather than running", async () => {
-    await renderHome(
-      fakeApi({
-        getCurrentChallenge: {
-          lastEnded: null,
-          challenge: challengeView({
-            pause: { pausedAt: "2026-09-02T00:00:00.000Z", expiresAt: "2027-09-02T00:00:00.000Z" },
-          }),
-        },
-      }),
-    );
+  it("offers no way to pause a running challenge, from home or from its page", async () => {
+    // Pause is not in the first release. Nothing on either screen may lead to
+    // it, so the test asserts the absence of each door rather than a copy.
+    await renderHome(fakeApi({ getCurrentChallenge: runningChallenge() }));
 
-    expect(await screen.findByTestId("home-paused")).toBeOnTheScreen();
     await openDetails();
-    expect(screen.getByTestId("details-status")).toHaveTextContent("Paused");
+    expect(screen.getByTestId("details-status")).toBeOnTheScreen();
+    expect(screen.queryByTestId("details-open-pause")).toBeNull();
+    expect(screen.queryByTestId("home-open-pause")).toBeNull();
   });
 
   it("raises the recovery offer and the unsecured deposit where they are read", async () => {
@@ -1137,179 +1131,6 @@ describe("the clock on this morning's walk", () => {
   });
 });
 
-describe("home is the door to pausing", () => {
-  it("opens the pause screen for a running challenge", async () => {
-    await renderHome(
-      fakeApi({ getCurrentChallenge: { challenge: challengeView(), lastEnded: null } }),
-    );
-    await openDetails();
-    await userEvent.press(screen.getByTestId("details-open-pause"));
-
-    expect(await screen.findByTestId("pause-screen")).toBeOnTheScreen();
-    expect(screen.getByTestId("pause-status")).toHaveTextContent("Your challenge is running");
-  });
-
-  it("names the action for what it does to a paused challenge", async () => {
-    await renderHome(
-      fakeApi({
-        getCurrentChallenge: {
-          lastEnded: null,
-          challenge: challengeView({ pause: { pausedAt: PAUSED_AT, expiresAt: PAUSE_EXPIRES_AT } }),
-        },
-      }),
-    );
-
-    expect(await screen.findByTestId("home-open-pause")).toHaveTextContent("Resume the challenge");
-  });
-
-  it("says how long a pause has stood and that it never ends by itself", async () => {
-    // The pill says "Paused" and nothing else, which reads like a state the app
-    // is managing. It is not: no deadline arrives and no alarm sounds until the
-    // user comes back here, so home says so rather than leaving it to the one
-    // screen they have no reason to open again.
-    await renderHome(
-      fakeApi({
-        getCurrentChallenge: {
-          lastEnded: null,
-          challenge: challengeView({
-            currentTask: null,
-            pause: { pausedAt: "2026-08-29T12:00:00.000Z", expiresAt: PAUSE_EXPIRES_AT },
-          }),
-        },
-      }),
-    );
-
-    expect(await screen.findByTestId("home-paused-days")).toHaveTextContent("Paused for 3 days.");
-    expect(screen.getByTestId("home-paused-explainer")).toHaveTextContent(
-      /never starts again on its own/,
-    );
-    expect(screen.getByTestId("home-paused-explainer")).toHaveTextContent(/no alarm will sound/);
-    expect(screen.queryByTestId("home-pause-expiry")).toBeNull();
-  });
-
-  it("names the walk that stayed live rather than promising no deadline counts", async () => {
-    // A task past its pause cutoff runs through the pause, and home still draws
-    // it, so the banner beside it must not claim nothing is due.
-    await renderHome(
-      fakeApi({
-        getCurrentChallenge: {
-          lastEnded: null,
-          challenge: challengeView({
-            currentTask: taskView(),
-            pause: { pausedAt: PAUSED_AT, expiresAt: PAUSE_EXPIRES_AT },
-          }),
-        },
-      }),
-    );
-
-    expect(await screen.findByTestId("home-current-task")).toBeOnTheScreen();
-    expect(screen.getByTestId("home-paused-explainer")).toHaveTextContent(
-      /its deadline still counts/,
-    );
-  });
-
-  it("states what happens when the pause reaches the year", async () => {
-    await renderHome(
-      fakeApi({
-        getCurrentChallenge: {
-          lastEnded: null,
-          challenge: challengeView({
-            currentTask: null,
-            pause: {
-              pausedAt: "2025-09-15T12:00:00.000Z",
-              expiresAt: "2026-09-15T12:00:00.000Z",
-            },
-          }),
-        },
-      }),
-    );
-
-    expect(await screen.findByTestId("home-pause-expiry")).toHaveTextContent(/In 14 days/);
-    expect(screen.getByTestId("home-pause-expiry")).toHaveTextContent(
-      /neither a success nor a failure/,
-    );
-  });
-
-  it("opens the pause screen from the banner a paused challenge draws", async () => {
-    await renderHome(
-      fakeApi({
-        getCurrentChallenge: {
-          lastEnded: null,
-          challenge: challengeView({ pause: { pausedAt: PAUSED_AT, expiresAt: PAUSE_EXPIRES_AT } }),
-        },
-      }),
-    );
-
-    await userEvent.press(await screen.findByTestId("home-open-pause"));
-
-    expect(await screen.findByTestId("pause-screen")).toBeOnTheScreen();
-    expect(screen.getByTestId("pause-status")).toHaveTextContent("Your challenge is paused");
-  });
-
-  it("draws no pause banner over a challenge that is running", async () => {
-    await renderHome(
-      fakeApi({ getCurrentChallenge: { challenge: challengeView(), lastEnded: null } }),
-    );
-
-    expect(await screen.findByTestId("home-summary")).toBeOnTheScreen();
-    expect(screen.queryByTestId("home-paused")).toBeNull();
-    expect(screen.queryByTestId("home-open-pause")).toBeNull();
-    // Pausing a running challenge is not the thing to do next, so it lives on
-    // the challenge page.
-    await openDetails();
-    expect(screen.getByTestId("details-open-pause")).toHaveTextContent("Pause the challenge");
-  });
-
-  it("offers no pause for a challenge that has already ended", async () => {
-    // Pausing a finished challenge is a press the server refuses, so it is not
-    // offered rather than offered and rejected.
-    await renderHome(
-      fakeApi({
-        getCurrentChallenge: { challenge: challengeView({ status: "succeeded" }), lastEnded: null },
-      }),
-    );
-
-    expect(await screen.findByTestId("home-summary")).toBeOnTheScreen();
-    expect(screen.queryByTestId("home-open-pause")).toBeNull();
-  });
-
-  it("comes back and re-reads the challenge once a pause went through", async () => {
-    const api = fakeApi({ getCurrentChallenge: { challenge: challengeView(), lastEnded: null } });
-
-    await renderHome(api);
-    await openDetails();
-    await userEvent.press(screen.getByTestId("details-open-pause"));
-    const before = api.names().filter((name) => name === "getCurrentChallenge").length;
-
-    await userEvent.press(screen.getByTestId("pause"));
-    await userEvent.press(await screen.findByTestId("pause-confirm"));
-    // The screen reports what the pause did and hands the challenge back on the
-    // press that leaves it, so the re-read is on the way out rather than on the
-    // confirmation.
-    await userEvent.press(await screen.findByTestId("pause-done"));
-
-    // Back to the challenge page it was opened from, not all the way home.
-    expect(await screen.findByTestId("details")).toBeOnTheScreen();
-    expect(api.names()).toContain("pauseChallenge");
-    expect(api.names().filter((name) => name === "getCurrentChallenge").length).toBe(before + 1);
-  });
-
-  it("comes back without asking again when the screen is only left", async () => {
-    const api = fakeApi({ getCurrentChallenge: { challenge: challengeView(), lastEnded: null } });
-
-    await renderHome(api);
-    await openDetails();
-    await userEvent.press(screen.getByTestId("details-open-pause"));
-    const before = api.names().filter((name) => name === "getCurrentChallenge").length;
-
-    await userEvent.press(screen.getByTestId("pause-back"));
-
-    expect(await screen.findByTestId("details")).toBeOnTheScreen();
-    expect(api.names()).not.toContain("pauseChallenge");
-    expect(api.names().filter((name) => name === "getCurrentChallenge").length).toBe(before);
-  });
-});
-
 describe("home is the door to the recovery offer", () => {
   const OFFERED = challengeView({
     status: "recovery_pending",
@@ -1704,30 +1525,6 @@ describe("home is the door to deleting the account", () => {
     expect(screen.queryByTestId("delete-account")).toBeNull();
   });
 
-  it("opens the pause screen from the hold a paused challenge is holding", async () => {
-    await renderHome(
-      fakeApi({
-        getCurrentChallenge: {
-          lastEnded: null,
-          challenge: challengeView({
-            configuration: {
-              ...challengeView().configuration,
-              deposit: { amount: 5000, currency: "USD" },
-            },
-            pause: { pausedAt: "2026-08-30T09:00:00.000Z", expiresAt: null },
-          }),
-        },
-      }),
-    );
-    await openDetails();
-    await userEvent.press(screen.getByTestId("details-account-delete"));
-    await userEvent.press(await screen.findByTestId("deletion-hold-action"));
-
-    // The one press that can actually move the settling along has to reach the
-    // screen that does it, not send the user back to home to look for it.
-    expect(await screen.findByTestId("pause-screen")).toBeOnTheScreen();
-  });
-
   it("throws away the walks this phone was still holding for the deleted account", async () => {
     // Every stored walk names a challenge and a task that no longer exist, so
     // none of them can ever be sent - and home is the last component holding
@@ -2066,21 +1863,21 @@ describe("home and a phone picked up again", () => {
   });
 
   it("does not re-read while another screen is open over home", async () => {
-    // A read landing under the pause screen would take it away mid-decision.
+    // A read landing under the deletion screen would take it away mid-decision.
     const appReturn = fakeAppReturn();
     const api = fakeApi({ getCurrentChallenge: runningChallenge() });
 
     await renderHome(api, { appReturn: appReturn.trigger });
     await openDetails();
-    await userEvent.press(screen.getByTestId("details-open-pause"));
-    await screen.findByTestId("pause-screen");
+    await userEvent.press(screen.getByTestId("details-account-delete"));
+    await screen.findByTestId("delete-account-screen");
     const before = reads(api);
 
     await appReturn.fire();
 
     expect(reads(api)).toBe(before);
     expect(appReturn.listening()).toBe(0);
-    expect(screen.getByTestId("pause-screen")).toBeOnTheScreen();
+    expect(screen.getByTestId("delete-account-screen")).toBeOnTheScreen();
   });
 
   it("keeps the last answer and says it is the last one when the re-read fails", async () => {
@@ -2624,7 +2421,7 @@ describe("the back gesture", () => {
     expect(screen.queryByTestId("home-time-zone-move")).toBeNull();
   });
 
-  it("leaves the pause decision for the challenge page, then for home", async () => {
+  it("leaves the deletion screen for the challenge page, then for home", async () => {
     const back = fakeBackPress();
     await renderHome(
       fakeApi({
@@ -2636,13 +2433,13 @@ describe("the back gesture", () => {
       { backPress: back.trigger },
     );
     await openDetails();
-    await userEvent.press(screen.getByTestId("details-open-pause"));
-    await screen.findByTestId("pause-screen");
+    await userEvent.press(screen.getByTestId("details-account-delete"));
+    await screen.findByTestId("delete-account-screen");
 
     expect(await back.press()).toBe(true);
 
-    // One screen back is the challenge page the pause was opened from, and one
-    // more is home, which is the top again.
+    // One screen back is the challenge page the deletion was opened from, and
+    // one more is home, which is the top again.
     expect(await screen.findByTestId("details")).toBeOnTheScreen();
     expect(await back.press()).toBe(true);
     expect(await screen.findByTestId("home-summary")).toBeOnTheScreen();

@@ -9,6 +9,7 @@
 
 import { MAXIMUM_PAUSE_DAYS } from "@betterwakeup/contract";
 import {
+  liveTaskAtPause,
   PAUSE_EXPIRY_WARNING_DAYS,
   pausedForSentence,
   pausedRestSentence,
@@ -177,5 +178,63 @@ describe("pausedRestSentence", () => {
     expect(sentence).toContain("its deadline still counts");
     expect(sentence).not.toContain("No deadline counts");
     expect(sentence).toContain("never starts again on its own");
+  });
+});
+
+describe("liveTaskAtPause", () => {
+  // The default fixture task's pause cutoff is 2026-09-01T06:00Z.
+  const CUTOFF = "2026-09-01T06:00:00.000Z";
+
+  it("is false when nothing is paused", () => {
+    expect(liveTaskAtPause(challengeView({ currentTask: taskView({ pauseCutoff: CUTOFF }) }))).toBe(
+      false,
+    );
+  });
+
+  it("is false when the challenge has no open task", () => {
+    expect(
+      liveTaskAtPause(
+        challengeView({
+          currentTask: null,
+          pause: { pausedAt: "2026-09-02T00:00:00.000Z", expiresAt: null },
+        }),
+      ),
+    ).toBe(false);
+  });
+
+  it("is false when the pause was set before the first task's cutoff", () => {
+    // The first task of a challenge is open from its creation, so a pause two
+    // days early leaves it unpassed and nothing is live.
+    expect(
+      liveTaskAtPause(
+        challengeView({
+          currentTask: taskView({ pauseCutoff: CUTOFF }),
+          pause: { pausedAt: "2026-08-30T00:00:00.000Z", expiresAt: null },
+        }),
+      ),
+    ).toBe(false);
+  });
+
+  it("is true when the pause was set after the task's cutoff", () => {
+    expect(
+      liveTaskAtPause(
+        challengeView({
+          currentTask: taskView({ pauseCutoff: CUTOFF }),
+          pause: { pausedAt: "2026-09-01T07:00:00.000Z", expiresAt: null },
+        }),
+      ),
+    ).toBe(true);
+  });
+
+  it("is true when the pause was set exactly at the cutoff", () => {
+    // A pause set at or after a task's cutoff leaves that task live.
+    expect(
+      liveTaskAtPause(
+        challengeView({
+          currentTask: taskView({ pauseCutoff: CUTOFF }),
+          pause: { pausedAt: CUTOFF, expiresAt: null },
+        }),
+      ),
+    ).toBe(true);
   });
 });

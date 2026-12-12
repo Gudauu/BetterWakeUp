@@ -33,6 +33,7 @@ import {
 } from "../challenges/lifecycle-commands.ts";
 import { skipWindowFor, skipWindowSentence } from "../challenges/no-regret.ts";
 import {
+  liveTaskAtPause,
   pausedForSentence,
   pausedRestSentence,
   pauseExpirySentence,
@@ -197,7 +198,7 @@ export function PauseScreen(props: PauseScreenProps) {
               flat promise that no task is due would be wrong about the one day
               that can still be lost. */}
           <Banner tone="info" testID="paused-banner">
-            <AppText variant="small">{pausedRestSentence(challenge.currentTask !== null)}</AppText>
+            <AppText variant="small">{pausedRestSentence(liveTaskAtPause(challenge))}</AppText>
           </Banner>
           <Card>
             <AppText variant="title" testID="paused-days">

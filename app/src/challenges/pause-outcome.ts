@@ -22,7 +22,7 @@
 import type { ChallengeView, TaskView } from "@betterwakeup/contract";
 import { type TimeLeft, timeLeftUntil } from "../completions/time-left.ts";
 import { formatDay, formatDeadline } from "../ui/format.ts";
-import { pausedRestSentence } from "./pause.ts";
+import { liveTaskAtPause, pausedRestSentence } from "./pause.ts";
 
 /** What a pause did, in the order a user asks after pressing it. */
 export interface PauseResult {
@@ -55,7 +55,7 @@ export function pauseResult(input: {
       nextSkippedTask === null
         ? "No morning was skipped: every morning already scheduled was past the point where it can be skipped. The pause holds the days after them."
         : `Your morning on ${formatDay(nextSkippedTask.date)} is skipped. A skipped morning is not a failure, nothing is charged for it, and it does not count toward your required total.`,
-    rest: pausedRestSentence(challenge.currentTask !== null),
+    rest: pausedRestSentence(liveTaskAtPause(challenge)),
     ends: `As things stand your challenge ends on ${formatDay(challenge.projectedEndDate)}, and that date moves one day later for every day you stay paused.`,
     expires:
       challenge.pause.expiresAt === null

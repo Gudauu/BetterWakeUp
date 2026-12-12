@@ -152,9 +152,12 @@ describe("PauseScreen while running", () => {
 });
 
 describe("PauseScreen while paused", () => {
-  const paused = (expiresAt: string | null) =>
+  // The fixture's task has a pause cutoff of 2026-09-01T06:00Z, so a pause set
+  // on 2026-08-20 leaves it unpassed. Callers that need a live task pass a pause
+  // set after that cutoff.
+  const paused = (expiresAt: string | null, pausedAt = "2026-08-20T00:00:00.000Z") =>
     challengeView({
-      pause: { pausedAt: "2026-08-20T00:00:00.000Z", expiresAt },
+      pause: { pausedAt, expiresAt },
       currentTask: taskView(),
     });
 
@@ -163,16 +166,24 @@ describe("PauseScreen while paused", () => {
 
     expect(screen.getByTestId("pause-status")).toHaveTextContent(/paused/);
     expect(screen.getByTestId("pause-status")).not.toHaveTextContent(/is running/);
-    // This fixture's task was past its pause cutoff, so it stayed live: the
-    // banner has to say the deadline still counts rather than that nothing is
-    // due, which is what it said before and was not true of this challenge.
-    expect(screen.getByTestId("paused-banner")).toHaveTextContent(/its deadline still counts/);
+    // The task's cutoff had not passed when the pause was set, so the banner
+    // must not say its deadline still counts.
+    expect(screen.getByTestId("paused-banner")).toHaveTextContent(/No deadline counts/);
+    expect(screen.getByTestId("paused-banner")).not.toHaveTextContent(/still counts/);
     expect(screen.getByTestId("paused-banner")).toHaveTextContent(/never starts again on its own/);
     // No pause control and no named task: both would suggest the challenge is
     // still running even while the heading says otherwise.
     expect(screen.queryByTestId("pause")).toBeNull();
     expect(screen.queryByTestId("next-skipped-task")).toBeNull();
     expect(screen.getByTestId("resume")).toBeTruthy();
+  });
+
+  it("says the deadline still counts when the pause was set after that task's cutoff", async () => {
+    // Set after the 2026-09-01T06:00Z cutoff, so the task stayed live.
+    await pauseScreen(paused("2027-08-20T00:00:00.000Z", "2026-09-01T07:00:00.000Z"));
+
+    expect(screen.getByTestId("paused-banner")).toHaveTextContent(/its deadline still counts/);
+    expect(screen.getByTestId("paused-banner")).not.toHaveTextContent(/No deadline counts/);
   });
 
   it("stays quiet about the year while it is far off", async () => {
@@ -521,10 +532,10 @@ describe("DeleteAccountScreen", () => {
     expect(screen.queryByTestId("deletion-hold-action")).toBeNull();
   });
 
-  it("leads a paused funded challenge to the screen that can settle it", async () => {
-    const user = userEvent.setup();
+  it("explains a paused funded challenge without offering a way to resume it", async () => {
+    // Pause is not in the first release, so the hold must not point at a
+    // resume action that no screen provides.
     const api = fakeApi();
-    const resumed = jest.fn();
     const paused = challengeView({
       configuration: {
         ...challengeView().configuration,
@@ -532,14 +543,12 @@ describe("DeleteAccountScreen", () => {
       },
       pause: { pausedAt: "2026-08-30T09:00:00.000Z", expiresAt: null },
     });
-    await draw(<DeleteAccountScreen api={api} challenge={paused} onOpenPause={resumed} />);
+    await draw(<DeleteAccountScreen api={api} challenge={paused} />);
 
     expect(screen.getByTestId("deletion-hold-settles")).toHaveTextContent(
       /nothing settles while it stands still/,
     );
-
-    await user.press(screen.getByTestId("deletion-hold-action"));
-    expect(resumed).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("deletion-hold-action")).toBeNull();
     expect(api.names()).toEqual([]);
   });
 

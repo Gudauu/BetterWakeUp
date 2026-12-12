@@ -5,8 +5,7 @@
  * starts where a person starts - the signed-out welcome screen - and does not
  * arrange anything: it signs in, finds home empty, fills the real form, walks
  * today's task through the simulated step counter a development build ships,
- * watches home read the result back, pauses and resumes, and deletes the
- * account. Nothing is passed between the steps except what the app itself put
+ * watches home read the result back, and deletes the account. Nothing is passed between the steps except what the app itself put
  * on screen.
  *
  * That is the check no per-screen suite can make. A screen whose props are
@@ -79,7 +78,7 @@ async function launch(server: JourneyServer) {
 }
 
 describe("one account's life through the app's own screens", () => {
-  it("signs in, starts a challenge, walks the day, pauses, and deletes the account", async () => {
+  it("signs in, starts a challenge, walks the day, and deletes the account", async () => {
     const server = journeyServer();
     const { store, notifier } = await launch(server);
     const user = userEvent.setup();
@@ -402,9 +401,8 @@ describe("one account's life through the app's own screens", () => {
     expect(await screen.findByTestId("home-no-challenge")).toBeOnTheScreen();
   });
 
-  it("ends a paused challenge from its page, deletes the outcome, and it stays gone", async () => {
-    // Giving up is a decision the user makes on the challenge page, and it is
-    // allowed while paused. What comes back is the ending on home, and deleting
+  it("ends a running challenge from its page, deletes the outcome, and it stays gone", async () => {
+    // Giving up is a decision the user makes on the challenge page. What comes back is the ending on home, and deleting
     // it is the only way to put it down; a relaunch must not bring it back.
     const server = journeyServer();
     const { notifier } = await launch(server);
@@ -421,16 +419,12 @@ describe("one account's life through the app's own screens", () => {
     await user.press(await screen.findByTestId("created-done"));
     expect(await screen.findByTestId("home-summary")).toBeOnTheScreen();
 
-    // Reminders on, then paused, so the ending is taken from a paused challenge
-    // with the device still holding a schedule for it.
+    // Reminders on, so the ending is taken with the device still holding a
+    // schedule for the challenge.
     await user.press(screen.getByTestId("home-open-details"));
     await user.press(await screen.findByTestId("details-enable-reminders"));
     await waitFor(() => expect(notifier.requests).toBe(1));
-    await user.press(screen.getByTestId("details-open-pause"));
-    await user.press(await screen.findByTestId("pause"));
-    await user.press(screen.getByTestId("pause-confirm"));
-    await user.press(await screen.findByTestId("pause-done"));
-    expect(await screen.findByTestId("details-status")).toHaveTextContent("Paused");
+    expect(await screen.findByTestId("details-end")).toBeOnTheScreen();
     const schedulesBeforeEnding = notifier.scheduled.length;
 
     // Nothing is staked, and the confirmation says so before anything is sent.
@@ -462,9 +456,9 @@ describe("one account's life through the app's own screens", () => {
     expect(screen.queryByTestId("home-finished")).toBeNull();
   });
 
-  it("pauses from the challenge page and resumes from home", async () => {
-    // A separate journey because pausing is only offered while a challenge is
-    // running, and the first one deliberately finishes its challenge.
+  it("offers no pause from home or the challenge page in the first release", async () => {
+    // Pause is not in the first release. The journey asserts the absence of
+    // each door a user could reach, not a copy that might drift.
     const server = journeyServer();
     await launch(server);
     const user = userEvent.setup();
@@ -477,41 +471,13 @@ describe("one account's life through the app's own screens", () => {
       await fireEvent(screen.getByTestId(`disclosure-${disclosure.id}`), "valueChange", true);
     }
     await user.press(screen.getByTestId("start-challenge"));
-
-    // What was created is read before home takes over: the press hands the
-    // challenge back, not the creation itself.
     await user.press(await screen.findByTestId("created-done"));
     expect(await screen.findByTestId("home-summary")).toBeOnTheScreen();
+    expect(screen.queryByTestId("home-open-pause")).toBeNull();
 
-    // Pausing lives on the challenge page, opened from home.
     await user.press(screen.getByTestId("home-open-details"));
-    await user.press(await screen.findByTestId("details-open-pause"));
-    await user.press(await screen.findByTestId("pause"));
-    await user.press(screen.getByTestId("pause-confirm"));
-
-    // The pause says which morning it consumed before the user leaves it.
-    expect(await screen.findByTestId("paused-skipped")).toHaveTextContent(/is skipped/);
-    await user.press(screen.getByTestId("pause-done"));
-
-    // The command returns to the challenge page, which re-reads the challenge:
-    // the paused state on screen is the server's.
-    expect(await screen.findByTestId("details-status")).toHaveTextContent("Paused");
-    await user.press(screen.getByTestId("details-back"));
-    // And home asks for nothing while it holds.
-    expect(await screen.findByTestId("home-paused")).toBeOnTheScreen();
-    expect(screen.queryByTestId("home-open-task")).toBeNull();
-
-    // Resuming puts a live task back in front of the user.
-    await user.press(screen.getByTestId("home-open-pause"));
-    await user.press(await screen.findByTestId("resume"));
-    await user.press(screen.getByTestId("resume-confirm"));
-
-    // And the resume names the deadline it has just started counting.
-    expect(await screen.findByTestId("resumed-live")).toHaveTextContent(/deadline counts again/);
-    await user.press(screen.getByTestId("resume-done"));
-
-    expect(await screen.findByTestId("home-current-task")).toBeOnTheScreen();
-    expect(screen.queryByTestId("home-paused")).toBeNull();
+    expect(await screen.findByTestId("details-status")).toBeOnTheScreen();
+    expect(screen.queryByTestId("details-open-pause")).toBeNull();
   });
 
   it("walks a day with no signal and says so on home until the walk lands", async () => {

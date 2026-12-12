@@ -226,10 +226,11 @@ describe("a day is not complete until the server says so", () => {
   });
 });
 
-describe("a pause is the user's to end", () => {
+// Pause is not offered in the first release, and its disclosure is gone. The
+// server still honours a pause that is set, so the behaviour is kept under test
+// rather than deleted with the feature.
+describe("a pause that is set is the user's to end", () => {
   it("never resumes on its own, and ends the challenge with nothing charged at the bound", async () => {
-    audits("no-automatic-resume");
-
     const { db } = testDatabase();
     const { challengeId } = await insertChallenge(db, { depositMinorUnits: DEPOSIT });
     // Paused before the first cutoff, so every task the sweep reaches is

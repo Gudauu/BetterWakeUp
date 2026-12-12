@@ -21,12 +21,6 @@ import { endedReading } from "../challenges/ended-challenge.ts";
 import { challengeHistory } from "../challenges/history.ts";
 import { deleteChallenge } from "../challenges/lifecycle-commands.ts";
 import {
-  pausedForSentence,
-  pausedRestSentence,
-  pauseExpirySentence,
-  pausePresentation,
-} from "../challenges/pause.ts";
-import {
   type RecoveryWindow,
   recoveryOfferSummary,
   recoveryWindow,
@@ -115,7 +109,6 @@ import { CreateChallengeScreen } from "./create-challenge-screen.tsx";
 import { DailyCompletionScreen } from "./daily-completion-screen.tsx";
 import { DeleteAccountScreen } from "./delete-account-screen.tsx";
 import { OpenSettingsAction } from "./open-settings-action.tsx";
-import { PauseScreen } from "./pause-screen.tsx";
 import { PaymentMethodScreen } from "./payment-method-screen.tsx";
 import { RecoveryScreen } from "./recovery-screen.tsx";
 import { TimeZoneScreen } from "./time-zone-screen.tsx";
@@ -204,7 +197,6 @@ type Route =
   | "account"
   | "create"
   | "task"
-  | "pause"
   | "recovery"
   | "delete"
   | "timeZone"
@@ -225,7 +217,6 @@ const ROUTE_NAMES: Readonly<Record<Route, string>> = {
   account: "Account",
   create: "Set up a challenge",
   task: "Today's walk",
-  pause: "Pause or resume",
   recovery: "Emergency Recovery",
   delete: "Delete your account",
   timeZone: "Your time zone",
@@ -243,7 +234,6 @@ function routeDrawable(route: Route, challenge: ChallengeView | null, here: stri
   switch (route) {
     case "details":
     case "task":
-    case "pause":
     case "recovery":
       return challenge !== null;
     case "timeZone":
@@ -561,10 +551,9 @@ export function HomeScreen({
         api={api}
         challenge={state.challenge}
         onBack={() => goBack(false)}
-        // The two screens that can settle a challenge holding up deletion, so
-        // the explanation of the hold leads somewhere rather than sending the
-        // user back to home to find them.
-        onOpenPause={() => openRoute("pause")}
+        // The screen that can settle a challenge holding up deletion, so the
+        // explanation of the hold leads somewhere rather than sending the user
+        // back to home to find it.
         onOpenRecovery={() => openRoute("recovery")}
         // Nothing is left to read: the account this screen was reading is gone,
         // so the only honest next screen is the signed-out one - and it has to
@@ -595,7 +584,6 @@ export function HomeScreen({
           reminders={reminders}
           settings={openSettings}
           onBack={() => goBack(false)}
-          onOpenPause={() => openRoute("pause")}
           onSignOut={onSignOut}
           onDeleteAccount={() => openRoute("delete")}
           onEnded={(ended) => {
@@ -619,16 +607,6 @@ export function HomeScreen({
           {...(now === undefined ? {} : { now })}
           onBack={() => goBack(true)}
           onFinished={() => setFinished(succeededSummary(open, clock))}
-        />
-      );
-    }
-    if (route === "pause") {
-      return (
-        <PauseScreen
-          api={api}
-          challenge={state.challenge}
-          onBack={() => goBack(false)}
-          onChanged={() => goBack(true)}
         />
       );
     }
@@ -772,7 +750,6 @@ export function HomeScreen({
           timeZoneMove={keptTimeZone ? null : timeZoneMoveFor(state.challenge, here)}
           onOpenDetails={() => openRoute("details")}
           onOpenTask={() => openRoute("task")}
-          onOpenPause={() => openRoute("pause")}
           onOpenRecovery={() => openRoute("recovery")}
           onOpenTimeZone={() => openRoute("timeZone")}
           onOpenPaymentMethod={() => openRoute("paymentMethod")}
@@ -808,7 +785,6 @@ function HomeChallenge({
   timeZoneMove,
   onOpenDetails,
   onOpenTask,
-  onOpenPause,
   onOpenRecovery,
   onOpenTimeZone,
   onOpenPaymentMethod,
@@ -822,16 +798,10 @@ function HomeChallenge({
   timeZoneMove: TimeZoneMove | null;
   onOpenDetails: () => void;
   onOpenTask: () => void;
-  onOpenPause: () => void;
   onOpenRecovery: () => void;
   onOpenTimeZone: () => void;
   onOpenPaymentMethod: () => void;
 }) {
-  const paused = challenge.pause.pausedAt !== null;
-  // How long the pause has stood and how close it is to the year that closes
-  // the challenge. Read here as well as on the pause screen, because a pause
-  // ends only when its owner ends it and home is the screen they open.
-  const pause = pausePresentation({ challenge, now });
   const { configuration, currentTask } = challenge;
   // Where the open task stands against its opening instant. The moment a
   // morning is kept the server's open task is the next morning's.
@@ -868,31 +838,6 @@ function HomeChallenge({
           onOpenDetails={onOpenDetails}
         />
       )}
-
-      {/* A pause standing still. Nothing is due, nothing will ring, and no day
-          passes until the user comes back here and resumes, so the way to do
-          that is the button in this banner. */}
-      {paused && challenge.status === "active" ? (
-        <Banner tone={pause.expiryWarning ? "danger" : "warning"} testID="home-paused">
-          <AppText variant="headline" testID="home-paused-days">
-            {pausedForSentence(pause.pausedDays)}
-          </AppText>
-          <AppText variant="small" tone="muted" testID="home-paused-explainer">
-            {pausedRestSentence(currentTask !== null)}
-          </AppText>
-          {pause.expiryWarning && pause.daysUntilExpiry !== null ? (
-            <AppText
-              variant="small"
-              tone="danger"
-              accessibilityRole="alert"
-              testID="home-pause-expiry"
-            >
-              {pauseExpirySentence(pause.daysUntilExpiry)}
-            </AppText>
-          ) : null}
-          <Button testID="home-open-pause" label="Resume the challenge" onPress={onOpenPause} />
-        </Banner>
-      ) : null}
 
       {/* A walk from an earlier day that the server never took. Nothing to
           press: sync retries it on every trigger, and saying so is the point -
