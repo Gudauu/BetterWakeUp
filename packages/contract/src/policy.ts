@@ -32,7 +32,7 @@ import {
  * user of a later build accepted something different, so the version moves
  * with the list rather than with the app's own version number.
  */
-export const DISCLOSURE_POLICY_VERSION = "disclosures.2";
+export const DISCLOSURE_POLICY_VERSION = "disclosures.3";
 
 /**
  * Every version this build knows how to interpret, newest last.
@@ -42,7 +42,11 @@ export const DISCLOSURE_POLICY_VERSION = "disclosures.2";
  * is different: it claims the user was shown a particular set of sentences, so
  * it has to name a set this build actually publishes.
  */
-export const KNOWN_POLICY_VERSIONS = ["disclosures.1", DISCLOSURE_POLICY_VERSION] as const;
+export const KNOWN_POLICY_VERSIONS = [
+  "disclosures.1",
+  "disclosures.2",
+  DISCLOSURE_POLICY_VERSION,
+] as const;
 
 /**
  * `all` items are true of every challenge, including a zero deposit one, which
@@ -110,7 +114,7 @@ export const DISCLOSURES: readonly DisclosureItem[] = [
   {
     id: "maximum-duration",
     scope: "funded",
-    statement: `A funded challenge may not be projected to end more than ${MAXIMUM_CHALLENGE_DURATION_DAYS} days after it is funded, because the hold has to be renewed for as long as it runs.`,
+    statement: `A funded challenge may not be projected to end more than ${MAXIMUM_CHALLENGE_DURATION_DAYS} days after it is funded.`,
   },
   {
     id: "recovery-offer-window",

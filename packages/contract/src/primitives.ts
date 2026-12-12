@@ -14,8 +14,13 @@ export const IDEMPOTENCY_HEADER = "idempotency-key";
 /** Smallest funded deposit, in minor units. Below this the processor rejects the charge. */
 export const MINIMUM_FUNDED_DEPOSIT_MINOR_UNITS = 100;
 
-/** A funded challenge's projected end date may not fall further than this past funding. */
-export const MAXIMUM_CHALLENGE_DURATION_DAYS = 365;
+/**
+ * A funded challenge's projected end date may not fall further than this past
+ * funding. This is the whole length of a funded challenge in the first release,
+ * and the number the disclosed policy, the projection, and the funding refusal
+ * all read.
+ */
+export const MAXIMUM_CHALLENGE_DURATION_DAYS = 30;
 
 /** A completion is accepted this long after the deadline, to absorb network variance. */
 export const RECEIPT_GRACE_SECONDS = 60;

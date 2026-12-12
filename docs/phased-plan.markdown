@@ -62,7 +62,7 @@ so they are not proposed again.
 Resolved: steps rather than distance as the movement metric; foreground-only
 observations; pause as a challenge mode rather than a per-task action; deposits
 authorized on funding and captured only on failure; a 365-day maximum challenge
-duration; PostgreSQL
+duration (30 days in the first release, see issue 42b); PostgreSQL
 rate limiting; development builds instead of Expo Go; constraint triggers for the
 two aggregate invariants; and a webhook-activated funding flow with no separate
 schedule preview.
@@ -228,11 +228,11 @@ transitions, and cutoff boundaries on both sides.
 ### 18. Projection and zero deposit challenges
 **Depends on:** 17, 12, 14.
 `POST /challenges/projections`, which persists nothing and returns the projected
-end date and whether the 365-day maximum duration rule is satisfied. `POST /challenges`, which creates
+end date and whether the maximum duration rule is satisfied (30 days in the first release). `POST /challenges`, which creates
 and materializes a zero deposit challenge in one transaction and rejects any
 non-zero deposit. Plus `GET /challenges/current`.
 **Done when:** the projection equals the schedule later materialized from the same
-configuration, a funded configuration exceeding 365 days is rejected while a zero
+configuration, a funded configuration exceeding the maximum duration is rejected while a zero
 deposit one is not, a deposit between zero and one dollar is rejected, and nothing
 is written to the database by a projection call.
 

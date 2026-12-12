@@ -88,6 +88,7 @@ It also removed the custody question, the refund window, and any need for specia
 
 **The 150-day cap became 365 days.**
 The old cap existed only to keep a refund inside the card network's 180-day window. With nothing to refund, only accumulated renewal risk remains, and a year bounds that.
+The first release lowers it again, to 30 days, because it has no hold to renew and the cap instead bounds how long a saved card waits before it may be charged. See "Maximum duration".
 
 **A user-directed charity share became a platform pledge.**
 Routing a user's money to a third party is what attracts money transmitter licensing and what App Store guideline 3.2.2(iv) forbids an app to collect for.

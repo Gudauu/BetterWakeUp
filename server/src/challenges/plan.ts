@@ -103,8 +103,8 @@ export function planChallenge(
  * Whether a funded challenge with this configuration would end inside the
  * maximum duration.
  *
- * Always true for a zero deposit challenge: the rule exists because an
- * authorization cannot be held indefinitely, and there is nothing to hold. The
+ * Always true for a zero deposit challenge: the rule bounds how long a funded
+ * deposit stays exposed, and a zero deposit challenge has none. The
  * span is measured in calendar days in the challenge's own zone, from the day
  * the money would be taken to the day the last task falls on, so it does not
  * change because a transition made one of those days 23 hours long.

@@ -134,8 +134,8 @@ describe("the funded path", () => {
   });
 
   it("lets the same schedule run with no deposit", async () => {
-    // The maximum duration exists to bound renewal risk, and a challenge with
-    // no hold has none.
+    // The maximum duration bounds how long a saved card waits before it may be
+    // charged, and a challenge with no deposit has no card.
     const api = fakeApi();
 
     const outcome = await startChallenge({

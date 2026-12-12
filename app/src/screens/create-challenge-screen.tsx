@@ -21,6 +21,7 @@ import {
   type ChallengeView,
   type CreateProjectionResponse,
   disclosuresFor,
+  MAXIMUM_CHALLENGE_DURATION_DAYS,
   type Weekday,
 } from "@betterwakeup/contract";
 import { type ReactNode, useCallback, useEffect, useReducer, useRef, useState } from "react";
@@ -33,6 +34,7 @@ import {
   STEP_TARGET,
 } from "../challenges/counts.ts";
 import {
+  maximumDurationSentence,
   projectChallenge,
   type StartChallengeOutcome,
   startChallenge,
@@ -149,7 +151,7 @@ const PROJECTION_UNCONFIGURED =
 
 /** Said beside the retry, because the two cases cost the user different things. */
 const PROJECTION_FUNDED_CONSEQUENCE =
-  "A deposit cannot be taken until this comes back: the year-long limit on a funded challenge is measured against the end date.";
+  "A deposit cannot be taken until this comes back: the limit on how long a funded challenge may run is measured against the end date.";
 const PROJECTION_UNFUNDED_CONSEQUENCE =
   "The challenge can still be started - only this summary is missing.";
 
@@ -847,8 +849,7 @@ export function CreateChallengeScreen({
         {funded && projection !== null && !projection.withinMaximumDuration ? (
           <Banner tone="danger" testID="maximum-duration">
             <AppText variant="small" tone="danger" accessibilityRole="alert">
-              A challenge with a deposit has to finish within a year of funding. Shorten it, add
-              active days, or run it with no deposit.
+              {maximumDurationSentence(MAXIMUM_CHALLENGE_DURATION_DAYS)}
             </AppText>
           </Banner>
         ) : null}

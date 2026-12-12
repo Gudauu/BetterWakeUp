@@ -13,9 +13,9 @@
  * - A zero deposit belongs to `POST /challenges`, so it is
  *   `deposit_required_for_funding` rather than a hold for nothing.
  * - A configuration whose last task falls past the maximum duration is refused
- *   outright here, where the projection only reported it. The rule exists
- *   because an authorization cannot be renewed forever, so it binds exactly at
- *   the moment an authorization is taken.
+ *   outright here, where the projection only reported it. The rule bounds how
+ *   long a funded deposit stays exposed, so it binds exactly at the moment the
+ *   deposit is taken.
  * - An account that already holds a challenge cannot fund a second, which is
  *   checked under the account lock rather than before it.
  *

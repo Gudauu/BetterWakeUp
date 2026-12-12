@@ -83,35 +83,35 @@ describe("the maximum duration rule", () => {
 
   it("holds a funded challenge that ends on the last permitted day", () => {
     const { projection } = planChallenge(
-      configuration({ requiredTaskCount: 365, deposit: funded }),
+      configuration({ requiredTaskCount: 30, deposit: funded }),
       STARTING_AT,
     );
 
     // 2026-01-04 in Los Angeles is the day the money would be taken, and the
-    // last task falls exactly 365 days later.
-    expect(projection.projectedEndDate).toBe("2027-01-04");
+    // last task falls exactly 30 days later.
+    expect(projection.projectedEndDate).toBe("2026-02-03");
     expect(projection.withinMaximumDuration).toBe(true);
   });
 
   it("refuses to call a funded challenge one day longer than that within the maximum", () => {
     const { projection } = planChallenge(
-      configuration({ requiredTaskCount: 366, deposit: funded }),
+      configuration({ requiredTaskCount: 31, deposit: funded }),
       STARTING_AT,
     );
 
-    expect(projection.projectedEndDate).toBe("2027-01-05");
+    expect(projection.projectedEndDate).toBe("2026-02-04");
     expect(projection.withinMaximumDuration).toBe(false);
   });
 
   it("holds the same configuration within the maximum when nothing is deposited", () => {
     const { projection } = planChallenge(
-      configuration({ requiredTaskCount: 366, deposit: { amount: 0, currency: "USD" } }),
+      configuration({ requiredTaskCount: 31, deposit: { amount: 0, currency: "USD" } }),
       STARTING_AT,
     );
 
-    // The rule exists because an authorization cannot be held indefinitely.
-    // There is nothing to hold, so the same schedule is fine.
-    expect(projection.projectedEndDate).toBe("2027-01-05");
+    // The cap bounds how long a saved card waits before it may be charged.
+    // A zero deposit challenge has no card, so the same schedule is fine.
+    expect(projection.projectedEndDate).toBe("2026-02-04");
     expect(projection.withinMaximumDuration).toBe(true);
   });
 });
