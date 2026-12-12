@@ -35,7 +35,11 @@ Left out of the first release:
 - A real Sentry project.
   Issue 34's reporting code stays in the app and sends nothing until a DSN is set.
 - Any observability platform beyond CloudWatch.
-  Issue 38's alarms and budget stay, because an uncollected forfeit or an unsecured deposit has to reach a person once money moves.
+  Issue 38's alarms and budget stay defined in CloudWatch.
+- Alert email.
+  The first release sets no `bwu:alertEmail`, so no alarm or budget notice is emailed to anyone.
+  Problems reach the user through the app instead, and issue 42c builds the notice for a declined charge and for a forfeit recorded as uncollected.
+  The production stack's refusal to synthesize without an alert address is lifted for the first release.
 - The automated deploy pipeline in issue 39.
   The first release deploys from `docs/deployment.md`, extended with a production stage.
 
@@ -587,6 +591,7 @@ Funding saves and verifies the card instead of authorizing the deposit.
 The funding intent still carries the whole configuration and the accepted policy version, and the webhook that confirms the card was saved, never a client callback, activates the challenge.
 Settlement charges the saved card off-session for every forfeit, with the existing retry and uncollected record.
 The renewal step never runs, and the app stops reading or showing a secured or unsecured deposit.
+The app tells the user when a charge was declined and when a forfeit has been recorded as uncollected, since there is no alert email in the first release.
 The disclosure text says that no money is reserved and that the card is charged only if the challenge fails.
 **Done when:** a funded challenge activates only on the webhook confirming a saved card, no authorization is created anywhere in the flow, a forfeit is collected by an off-session charge, a declined charge is retried and then recorded as uncollected, and a successful challenge incurs no charge and no processing fee.
 
