@@ -13,6 +13,37 @@ were updated to match. Nothing is blocking.
 Phases group issues that can proceed in parallel once their dependencies land.
 Phase boundaries are dependency boundaries, not calendar boundaries.
 
+## First release scope
+
+The first release is a working product with the core features, not a refined one.
+Real deposits are in it: a user can fund a challenge with a real card, and a forfeit is really captured.
+That means the release gates in `docs/architecture.md` apply in full, and the scope below only removes work that no gate depends on.
+
+Left out of the first release:
+
+- Pause, with its endpoints, its screens, and the year-long pause expiry.
+  Without it, a funded challenge's length is set by its projected end date, so the cap in issue 42b is the only bound on length.
+  The code stays until a later release decides whether pause returns.
+- Manual time zone selection.
+  It is an edge case, and the change `allow-manual-time-zone-selection` was planned and never built.
+  The confirmed time zone at creation, and issue 22's change handling, stand as built.
+- A real Sentry project.
+  Issue 34's reporting code stays in the app and sends nothing until a DSN is set.
+- Any observability platform beyond CloudWatch.
+  Issue 38's alarms and budget stay, because an uncollected forfeit or an unsecured deposit has to reach a person once money moves.
+- The automated deploy pipeline in issue 39.
+  The first release deploys from `docs/deployment.md`, extended with a production stage.
+
+Added for the first release:
+
+- Issue 42b caps the funded duration at 90 calendar days, so that gate 5 can be closed in months instead of a year.
+
+Order of work.
+Start issue 42 and issue 3 at once, since they are the two longest lead times.
+Run the on-device passes (issues 3, 27, 28, 29, 34c, 40) as soon as an Apple Developer account and a development build exist.
+Build the real provider and the payment sheet (42, 31) against the fake provider's tests while the legal answer is pending.
+Submit the TestFlight external build (43a) before the payment work finishes.
+
 ---
 
 ## Issue 0: decisions (resolved)
@@ -224,6 +255,8 @@ not `live-foreground`.
 returns the stored result.
 
 ### 21. Pause mode
+
+**Not in the first release.** See "First release scope".
 **Depends on:** 19, 17.
 `POST` and `DELETE /challenges/:id/pause`. Setting the mode skips every subsequent
 task until the user resumes, with no limit and no expiry. Each skip happens as its
@@ -344,6 +377,8 @@ and a warning when a deadline is near with sync still pending.
 **Done when:** a locally complete but unsynced task never renders as complete.
 
 ### 33. Pause, recovery, and deletion screens
+
+**Pause parts are not in the first release.** Recovery and deletion are.
 **Depends on:** 21, 24, 16.
 Pause names the next task it will skip before confirmation, makes it obvious while
 paused that the challenge is not running, and warns as a pause approaches a year,
@@ -358,6 +393,9 @@ Sentry for crashes and synchronization failures, with no health or session data 
 any payload.
 **Done when:** a forced rejected completion appears in Sentry with no sensitive
 fields.
+
+Not part of the first release: the payload is built and tested, and the Sentry
+project, its DSN, and source map upload wait until there is a measured need.
 
 ### 34a. Walk window
 **Depends on:** 17, 20, 29, 31, 32.
@@ -451,6 +489,9 @@ Migrations run before the function deploys, with separate development and
 production environments.
 **Done when:** a merge to the default branch deploys development end to end.
 
+Not part of the first release.
+The first release deploys by hand from `docs/deployment.md`, which needs a production stage added before real deposits.
+
 ---
 
 ## Phase 7: release gates
@@ -463,6 +504,9 @@ Foreground step counting, indoor use, permission denial and revocation,
 termination before acknowledgment, network loss, rejected completions, device
 reboot, and the lowest supported OS versions.
 **Closes gate 1.**
+
+First release: run the matrix on one iPhone and one Android phone.
+The lowest supported OS version is the oldest one actually tested, and the store listings say so.
 
 ### 41. Backup and recovery drill
 **Depends on:** 39.
@@ -495,6 +539,22 @@ This is the assumption the payment design now rests on, and it cannot be verifie
 quickly, so start it as soon as the processor is live. Extended authorization is
 best-effort, so the real renewal cadence is unknown until measured.
 
+First release: "a full length challenge" means a challenge at the 90-day cap in issue 42b.
+The run is then months, not a year, and a longer cap waits for its own measurement.
+
+### 42b. First release funded duration cap
+**Depends on:** 42.
+Lower the funded maximum duration from 365 days to 90 calendar days, measured from funding to the projected end date.
+The number is a decision for the first release, not a measurement: 90 days covers roughly a 90-task challenge on a daily schedule, and it keeps renewals to roughly 3 to 13 per funded challenge depending on the card's hold length.
+Issue 42 checks the number against the processor's published hold behavior, and changes it there if a hold cannot last that long.
+The rule's owner is `docs/product.md`, "Maximum duration", and that section changes with this issue.
+The constant is `MAXIMUM_CHALLENGE_DURATION_DAYS` in `packages/contract/src/primitives.ts`, which the projection, the funding refusal, and the disclosed policy text all read.
+Changing it changes the disclosed policy, so the policy version moves with it.
+The limit is on the plan and not the outcome. Pause is not in the first release, so nothing else extends a funded challenge past its projected end date.
+**Done when:** a funded configuration past the cap is refused at funding with `maximum_duration_exceeded`, a zero deposit challenge is unaffected, and `docs/product.md` states the new number and why.
+
+Raising the cap again is its own change, justified by what issue 42a measured.
+
 ### 43. Policy and disclosure audit
 **Depends on:** 31.
 Confirm every user-facing promise matches server behavior: the receipt grace
@@ -517,7 +577,7 @@ Submit this before the payment work is finished, not after. A 5.3 rejection woul
 change the product, and guideline 5.3 is among the most strictly enforced sections.
 
 ### 44. Production readiness sign-off
-**Depends on:** 40, 41, 42, 42a, 24a, 43, 43a, 26, 16.
+**Depends on:** 40, 41, 42, 42a, 42b, 24a, 43, 43a, 26, 16.
 A production Neon plan, all eight release gates checked off with linked evidence,
 and store submissions.
 
@@ -530,7 +590,7 @@ and store submissions.
                     │
 3 ───────────────▶ 29 ─▶ 30 ─▶ 32 ─▶ 40 ────────────────────────────▶ 44
 
-42 ─▶ 42a ──────────────────────────────────────────────────────────▶ 44
+42 ─▶ 42b ─▶ 42a ───────────────────────────────────────────────────▶ 44
 ```
 
 Three things run outside the dependency chain and should start immediately.
@@ -543,3 +603,4 @@ is worth having before the payment surface is built rather than after.
 
 Issue 42a takes as long as the longest challenge does. It is the only way to prove
 the renewal assumption the payment design rests on, and it cannot be compressed.
+Issue 42b is what keeps that length short enough for a first release.

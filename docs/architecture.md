@@ -66,7 +66,7 @@ What remains is verifying a provider ID token against published JWKS and issuing
 | Database access | Drizzle and Drizzle Kit over the Neon serverless WebSocket `Pool` | The HTTP driver cannot express the transactions this design needs. |
 | Money | Integer minor units with an ISO currency column; USD only in version 1 | The column costs nothing now and avoids a migration later. |
 | Server logs | Pino JSON | |
-| Mobile error reporting | Sentry | |
+| Mobile error reporting | Sentry, not enabled in the first release | The reporting code is built and tested. The project and DSN wait for a measured need. |
 
 ## Positions that changed
 
@@ -1375,7 +1375,7 @@ A year caps that exposure without imposing a technical boundary that does not ex
 Enforce it against the projected end date rather than a task count, since the weekly schedule decides how many calendar days a given number of tasks spans.
 
 It bounds the plan, not the outcome.
-Pause is unlimited, so an actual challenge can run past a year and must not be cut short for doing so.
+Pause is unlimited when it is released, so an actual challenge can run past a year and must not be cut short for doing so. Not in the first release.
 See "Pause mode" for what that costs.
 
 ### Materialization rule
@@ -1406,6 +1406,9 @@ It is never a time of day on the task's date.
 The first version of the completion check compared against the start of the task's local day, which would refuse a walk that opens the evening before.
 
 ### Pause mode
+
+> Not in the first release. Users do not get pause mode in the first release. See `docs/phased-plan.markdown`, "First release scope".
+
 
 Pausing sets a mode on the challenge rather than acting on one task.
 
@@ -1751,7 +1754,7 @@ Use structured JSON logs with:
 Never log session tokens, provider ID tokens, raw health data, or payment credentials.
 
 Use CloudWatch for Lambda logs, metrics, and alarms.
-Add Sentry to the mobile app for crashes and synchronization failures.
+The mobile app carries Sentry reporting for crashes and synchronization failures, which stays disabled in the first release until a DSN is set.
 Additional telemetry is deferred until these tools fail to answer an operational question.
 
 Prefer Lambda's built-in metrics and keep custom metrics within the free allowance.
@@ -1838,7 +1841,7 @@ The complete system is still not free:
   The processor enforces a minimum charge, 50 cents in USD, which is why the product's own minimum deposit is one dollar. A $1 forfeit still nets 67 cents.
   Forfeits are the only revenue in the design, and most of that is pledged away. The business will need revenue that is not forfeits.
 - A production Neon plan is required before real deposits, per the release gates.
-- EAS build credits, data transfer, and Sentry have their own limits.
+- EAS build credits and data transfer have their own limits, and so does Sentry once it is enabled.
 
 AWS restructured its free tier in 2025, and newer accounts are on a credit-based plan rather than the older always-free arrangement for some services.
 Verify current terms against the actual account type before treating any of the above as guaranteed.
@@ -1861,6 +1864,9 @@ Do not add these until a measured need appears:
 - Kubernetes or ECS.
 - GraphQL.
 - Product analytics platform.
+- Manual time zone selection. The confirmed time zone at creation stands, and the plan for a manual picker was never built.
+- A Sentry project, until the app's reporting has a measured need.
+- An automated deploy pipeline. The first release deploys from `docs/deployment.md`.
 - Dedicated data warehouse.
 - Microservices.
 

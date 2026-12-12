@@ -30,7 +30,7 @@ The user sets all of these at creation. None can be changed after the challenge 
 | Weekly schedule | Which weekdays are active, and each active day's wake-up deadline | Monday through Friday at 9:00 AM, weekends inactive |
 | Step target | Steps the device must record before the deadline | 250 steps |
 | Deposit | Amount held for the duration. Either nothing, or at least $1 | $20 |
-| No Regret Time | Minimum advance notice required to pause the next task | 8 hours |
+| No Regret Time | Minimum advance notice required to pause the next task. Not in the first release, along with pause | 8 hours |
 | Walk window | How long before each deadline the walk opens. More than 2 minutes and less than 2 hours. See [Walk Window](#walk-window) | 10 minutes |
 | Time zone | Time zone the schedule is evaluated in | Confirmed by the user |
 
@@ -59,14 +59,14 @@ A commitment means something without money behind it, and someone should be able
 
 ### Maximum duration
 
-A challenge with a deposit is rejected at creation if its projected end date falls more than 365 days after funding.
+A challenge with a deposit is rejected at creation if its projected end date falls more than 90 days after funding.
 
 Card holds expire and must be renewed periodically for the length of the challenge.
 Every renewal is another chance for a card to decline, so a longer challenge carries a higher chance of ending up unsecured.
 A year is a limit on that accumulated risk rather than a technical boundary.
 
-The limit is on the plan, not the outcome.
-Pausing extends a challenge past its projected end date, and a challenge that runs long because the user paused is not cut short.
+The limit is on the plan, and it is the only bound on a funded challenge's length in the first release.
+Pausing is not in the first release, so nothing extends a challenge past its projected end date.
 
 ## Core Flow
 
@@ -147,10 +147,12 @@ The interface should warn the user when a deadline is near and synchronization i
 
 - Only active weekdays produce tasks.
 - Inactive weekdays do not count toward the required total and cannot cause failure.
-- A task skipped while the challenge is paused does not count toward the required total, so pausing pushes the expected end date to a later active weekday, for as long as the pause lasts.
+- A task skipped while the challenge is paused does not count toward the required total, so pausing pushes the expected end date to a later active weekday, for as long as the pause lasts. Pausing is not in the first release.
 - Missing either check on an active, unpaused task day ends the challenge.
 
 ## Pausing
+
+> Not in the first release. Users do not get pause in the first release, and the code stays until a later release decides whether it returns.
 
 Pause is a mode the challenge is in, not an action applied to a single day.
 
@@ -173,6 +175,8 @@ A challenge never resumes on its own.
 The only thing that ends a pause is the user ending it, which means no user is ever surprised by a deadline they did not expect to face.
 
 ### A pause of a year ends the challenge
+
+> Not in the first release. Users do not get pause in the first release, and the code stays until a later release decides whether it returns.
 
 A pause that reaches 365 days closes the challenge as neither a success nor a failure.
 
@@ -282,6 +286,7 @@ The action reads "End challenge" rather than "Delete", because deleting sounds l
 
 A paused challenge is no exception.
 A pause of a year still ends a challenge for free, but a user who wants out sooner pays what a failure costs.
+Pausing is not in the first release, so this applies only once it returns.
 
 ## Deleting an Ended Challenge
 
