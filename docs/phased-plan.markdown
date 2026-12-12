@@ -50,6 +50,11 @@ Run the on-device passes (issues 3, 27, 28, 29, 34c, 40) as soon as an Apple Dev
 Build the real provider, the funding change, and the payment sheet (42, 42c, 31) against the fake provider's tests while the legal answer is pending.
 Submit the TestFlight external build (43a) before the payment work finishes.
 
+Until the first release ships, the development backend has no customers and holds no data worth keeping.
+Any server change may be migrated and deployed to it at once, following `docs/deployment.md`, without asking first.
+That covers migrations on its database, since nothing there needs to survive.
+It does not cover a production stage, which does not exist yet and needs its own care once real deposits are possible.
+
 ---
 
 ## Issue 0: decisions (resolved)
