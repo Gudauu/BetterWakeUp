@@ -1364,13 +1364,13 @@ Materialize scheduled task rows with UTC instants for:
 
 ### Maximum duration
 
-Reject a funded challenge at creation whose projected end date falls more than 365 days after funding.
+Reject a funded challenge at creation whose projected end date falls more than 90 days after funding.
 
 The rule does not apply to a zero deposit challenge, which has no authorization to maintain.
 
-The bound comes from accumulated renewal risk, not from the schedule.
-Every authorization renewal is another opportunity for a card to decline, so a longer challenge is more likely to end up unsecured.
-A year caps that exposure without imposing a technical boundary that does not exist.
+The bound comes from the gap between saving the card and charging it, not from the schedule.
+In the first release there is no hold, so the longer a challenge runs, the likelier a forfeit charge is to be declined.
+With holds and renewal in a later release, the same bound limits accumulated renewal risk instead.
 
 Enforce it against the projected end date rather than a task count, since the weekly schedule decides how many calendar days a given number of tasks spans.
 
@@ -1624,6 +1624,12 @@ No permanent worker, queue, or workflow engine is required initially.
 The payment provider is not selected yet.
 The funds flow is.
 
+> **First release: no hold, no renewal.** The first release saves and verifies the card at funding and reserves nothing.
+> A forfeit is collected by an off-session charge on that saved card, which is the collection path this section already describes for a lapsed hold.
+> A funding webhook confirms the card was saved, never a client callback, and activates the challenge.
+> Authorizing the deposit, renewing it, and capturing a live authorization are deferred, and `challenge_authorizations` and the renewal sweep step stay built and unused.
+> The sections below describe the later design where they say authorization or renewal.
+
 **Authorize on funding, capture only on failure.**
 The deposit is authorized against the user's card when the challenge is funded and is never captured unless the challenge fails, whether by a missed morning or by the user ending it early.
 On success, and on expiry after a year-long pause, the authorization is cancelled and nothing is ever charged.
@@ -1645,6 +1651,8 @@ Keeping these separate is what makes every renewal failure survivable.
 
 ### Keeping the authorization alive
 
+> Not in the first release. See the note at the top of "Payments and ledger".
+
 An online card authorization is valid for 7 days by default, and `request_extended_authorization` raises that to as much as 30 days on Visa, Mastercard, American Express, and Discover.
 
 That parameter is `if_available`, so it is best-effort.
@@ -1657,6 +1665,8 @@ A brief double hold is a support conversation; a gap is an unsecured challenge.
 Enable the card account updater, which pulls reissued numbers and new expiry dates from the networks automatically. It resolves a useful minority of failures without any user action.
 
 ### When a renewal fails
+
+> Not in the first release. A declined forfeit charge is retried and then recorded as uncollected, as the sweep and settlement already do.
 
 The challenge continues.
 
@@ -1923,7 +1933,7 @@ Three things follow for the build:
 
 1. Deposits go through the payment provider in the app, never IAP.
 2. The app stays free and fully usable at zero stake, so paying is not unlocking functionality. This answers a 3.1.1 reviewer and avoids a 4.2 thin-client rejection.
-3. Reviewer notes state the commitment contract framing, the absence of chance and of a pot, that a successful user is never charged at all, and that IAP cannot express a released authorization.
+3. Reviewer notes state the commitment contract framing, the absence of chance and of a pot, that a successful user is never charged at all, and that IAP cannot express a charge made only when a stated condition fails. With holds, it also cannot express a released authorization.
 
 Do not build on the current 0% US link-out commission.
 The rate is being set in district court now, Apple has proposed 15% standard and 5% for Small Business apps, and the Supreme Court hears the related appeal from October 2026.
@@ -1937,7 +1947,7 @@ Implementation can begin with fake payments, but real deposits require all of th
 2. The receipt grace is described to users. A broader server outage policy is deferred.
 3. Legal counsel and a payment processor approve the authorize-and-capture funds flow, including what happens to a forfeit after collection.
 4. The donation policy is published, states the share accurately, and has a mechanism behind it that the platform can actually honor.
-5. Authorization renewal is proven across the full length of a real challenge on a real card, including a deliberate decline and recovery from it.
+5. Authorization renewal is proven across the full length of a real challenge on a real card, including a deliberate decline and recovery from it. In the first release, which has no hold, this gate is replaced by: collecting a forfeit from a saved card is proven through the real processor on a real card, including a deliberate decline and recovery from it.
 6. Backup restoration and overdue sweep recovery are tested.
 7. Completion, recovery, and ledger invariants pass concurrency tests.
 8. Account deletion behaves correctly for accounts with and without an active funded challenge.

@@ -2508,8 +2508,9 @@ zero deposit path, which never reaches the payment provider at all.
 
 ### Issue 42a: long-horizon authorization proof
 
-Skipped, not attempted. For the first release it runs over the funded duration
-cap that issue 42b sets, not over a year. Authorizing a real card and keeping it renewed across a
+Not in the first release, which has no hold and no renewal. Issue 42a' replaces
+it with a proof that a forfeit is collected from a saved card, which needs the
+processor issue 42 hands back and a real card but takes days. Authorizing a real card and keeping it renewed across a
 full length challenge needs the processor issue 42 hands back, a real card, and
 the length of a challenge in wall-clock time. The numbers it produces, how often
 extended authorization is granted and how often renewals decline, are the

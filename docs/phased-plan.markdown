@@ -16,11 +16,16 @@ Phase boundaries are dependency boundaries, not calendar boundaries.
 ## First release scope
 
 The first release is a working product with the core features, not a refined one.
-Real deposits are in it: a user can fund a challenge with a real card, and a forfeit is really captured.
+Real deposits are in it: a user can fund a challenge with a real card, and a forfeit is really charged.
 That means the release gates in `docs/architecture.md` apply in full, and the scope below only removes work that no gate depends on.
 
 Left out of the first release:
 
+- Holds and renewal.
+  The first release saves and verifies the card at funding, reserves no money, and charges the saved card only when a challenge fails.
+  This removes authorization renewal (issue 24a) and the long renewal proof, and gate 5 is replaced as described in `docs/architecture.md`.
+  The built hold and renewal code stays, unused, until a later release decides whether holds return.
+  Issue 42c changes the funding path to match.
 - Pause, with its endpoints, its screens, and the year-long pause expiry.
   Without it, a funded challenge's length is set by its projected end date, so the cap in issue 42b is the only bound on length.
   The code stays until a later release decides whether pause returns.
@@ -36,12 +41,13 @@ Left out of the first release:
 
 Added for the first release:
 
-- Issue 42b caps the funded duration at 90 calendar days, so that gate 5 can be closed in months instead of a year.
+- Issue 42b caps the funded duration at 90 calendar days, which limits how long a saved card waits before it may be charged.
+- Issue 42c changes funding from placing a hold to saving and verifying the card.
 
 Order of work.
 Start issue 42 and issue 3 at once, since they are the two longest lead times.
 Run the on-device passes (issues 3, 27, 28, 29, 34c, 40) as soon as an Apple Developer account and a development build exist.
-Build the real provider and the payment sheet (42, 31) against the fake provider's tests while the legal answer is pending.
+Build the real provider, the funding change, and the payment sheet (42, 42c, 31) against the fake provider's tests while the legal answer is pending.
 Submit the TestFlight external build (43a) before the payment work finishes.
 
 ---
@@ -235,6 +241,8 @@ issues 20 through 24 and the whole mobile completion path can be built, tested, 
 dogfooded before any payment code exists. Only settlement genuinely needs money.
 
 ### 19. Fake payment provider and funding
+
+First release: funding saves and verifies the card instead of authorizing it. See issue 42c.
 **Depends on:** 8, 18.
 The narrow provider interface from the architecture, a fake implementation,
 `POST /challenges/funding-intents` carrying the whole configuration, and a webhook
@@ -295,6 +303,8 @@ after is refused, a second lifetime attempt is refused on that challenge or a la
 one, and a failed zero deposit challenge neither offers nor consumes it.
 
 ### 24a. Authorization renewal
+
+**Not in the first release.** See "First release scope".
 **Depends on:** 19, 23.
 Renewal driven by each authorization's own `capture_before` rather than a fixed
 cadence, firing at roughly half the remaining window. Authorize the replacement
@@ -309,6 +319,8 @@ continues through `recovery_pending`, and no renewal path can ever capture.
 consequence of other logic.
 
 ### 25. Settlement execution and webhooks
+
+First release: there is no authorization to release or capture, so every forfeit is the off-session charge on the saved card.
 **Depends on:** 23, 19.
 Execute due, uncancelled settlement commands. Release the authorization on success
 and on expiry, so nothing is ever charged in either case. On failure capture the live authorization, or charge the
@@ -516,11 +528,10 @@ against it.
 
 ### 42. Funds flow approval and real provider
 **Depends on:** 19, 25.
-Legal counsel and a processor approve the authorize-and-capture funds flow and
-what happens to a forfeit after collection, then the real provider replaces the
-fake one behind the same
-interface, including the payment-instrument identifier used for recovery
-deduplication.
+Legal counsel and a processor approve the funds flow and what happens to a forfeit after collection.
+In the first release that flow is a saved card charged only on failure, with no hold.
+The approval must cover charging a card the user saved weeks earlier.
+Then the real provider replaces the fake one behind the same interface, including the payment-instrument identifier used for recovery deduplication.
 **Closes gate 3.**
 
 **Start this first.** It has the longest external lead time of anything in the
@@ -535,25 +546,46 @@ how often renewals decline, and whether issuers release holds early. Include a
 deliberate decline and recovery from it.
 **Closes gate 5.**
 
-This is the assumption the payment design now rests on, and it cannot be verified
+This is the assumption a hold-based design rests on, and it cannot be verified
 quickly, so start it as soon as the processor is live. Extended authorization is
 best-effort, so the real renewal cadence is unknown until measured.
 
-First release: "a full length challenge" means a challenge at the 90-day cap in issue 42b.
-The run is then months, not a year, and a longer cap waits for its own measurement.
+**Not in the first release.** It is replaced by the proof below.
+
+### 42a'. Saved card collection proof
+**Depends on:** 42, 42c.
+Save a real card through the real processor, fail a challenge, and collect the forfeit by charging that card.
+Include a deliberate decline, the retry, the user updating the card, and a forfeit recorded as uncollected when it cannot be collected.
+Record each charge's result and how long the card had been saved, so the real decline rate and its link to the cap in issue 42b are measured rather than assumed.
+**Closes gate 5, as the first release states it.**
+
+This takes days and not months, because nothing has to be kept alive across a full challenge.
+It does not prove a card still works weeks later, which the cap and production data are left to bound.
 
 ### 42b. First release funded duration cap
 **Depends on:** 42.
 Lower the funded maximum duration from 365 days to 90 calendar days, measured from funding to the projected end date.
-The number is a decision for the first release, not a measurement: 90 days covers roughly a 90-task challenge on a daily schedule, and it keeps renewals to roughly 3 to 13 per funded challenge depending on the card's hold length.
-Issue 42 checks the number against the processor's published hold behavior, and changes it there if a hold cannot last that long.
+The number is a decision for the first release, not a measurement: 90 days covers roughly a 90-task challenge on a daily schedule.
+With no hold, it also bounds how long a saved card waits before it may be charged, and issue 42a' records how that gap relates to declines.
+The number is open to lowering if declines at the end of a long challenge are higher than the business accepts.
 The rule's owner is `docs/product.md`, "Maximum duration", and that section changes with this issue.
 The constant is `MAXIMUM_CHALLENGE_DURATION_DAYS` in `packages/contract/src/primitives.ts`, which the projection, the funding refusal, and the disclosed policy text all read.
 Changing it changes the disclosed policy, so the policy version moves with it.
 The limit is on the plan and not the outcome. Pause is not in the first release, so nothing else extends a funded challenge past its projected end date.
 **Done when:** a funded configuration past the cap is refused at funding with `maximum_duration_exceeded`, a zero deposit challenge is unaffected, and `docs/product.md` states the new number and why.
 
-Raising the cap again is its own change, justified by what issue 42a measured.
+Changing the cap again is its own change, justified by what issue 42a' measured.
+
+### 42c. Funding without a hold
+**Depends on:** 19, 25.
+Funding saves and verifies the card instead of authorizing the deposit.
+The funding intent still carries the whole configuration and the accepted policy version, and the webhook that confirms the card was saved, never a client callback, activates the challenge.
+Settlement charges the saved card off-session for every forfeit, with the existing retry and uncollected record.
+The renewal step never runs, and the app stops reading or showing a secured or unsecured deposit.
+The disclosure text says that no money is reserved and that the card is charged only if the challenge fails.
+**Done when:** a funded challenge activates only on the webhook confirming a saved card, no authorization is created anywhere in the flow, a forfeit is collected by an off-session charge, a declined charge is retried and then recorded as uncollected, and a successful challenge incurs no charge and no processing fee.
+
+The authorization and renewal code and tables stay in place and are not called, so a later release can bring holds back without a migration.
 
 ### 43. Policy and disclosure audit
 **Depends on:** 31.
@@ -568,7 +600,7 @@ matches what is actually given. Pin the policy version recorded at funding.
 **Depends on:** 31, 19.
 Reviewer notes stating the commitment contract framing, the absence of chance and
 of a pot, that a successful user is never charged at all, and that IAP cannot
-express an authorization that is released rather than captured.
+express a charge made only when a stated condition fails.
 Confirm the app is free and fully usable at zero stake.
 **Done when:** a TestFlight external review build clears without a 3.1.1, 4.2, or
 5.3 objection.
@@ -577,7 +609,7 @@ Submit this before the payment work is finished, not after. A 5.3 rejection woul
 change the product, and guideline 5.3 is among the most strictly enforced sections.
 
 ### 44. Production readiness sign-off
-**Depends on:** 40, 41, 42, 42a, 42b, 24a, 43, 43a, 26, 16.
+**Depends on:** 40, 41, 42, 42a', 42b, 42c, 43, 43a, 26, 16.
 A production Neon plan, all eight release gates checked off with linked evidence,
 and store submissions.
 
@@ -590,7 +622,7 @@ and store submissions.
                     │
 3 ───────────────▶ 29 ─▶ 30 ─▶ 32 ─▶ 40 ────────────────────────────▶ 44
 
-42 ─▶ 42b ─▶ 42a ───────────────────────────────────────────────────▶ 44
+42 ─▶ 42b ─▶ 42c ─▶ 42a' ─────────────────────────────────────────────▶ 44
 ```
 
 Three things run outside the dependency chain and should start immediately.
@@ -601,6 +633,6 @@ Issue 42 is legal and commercial work with the longest lead time in the plan. A
 negative answer on holding user deposits changes the deposit model, so the answer
 is worth having before the payment surface is built rather than after.
 
-Issue 42a takes as long as the longest challenge does. It is the only way to prove
-the renewal assumption the payment design rests on, and it cannot be compressed.
-Issue 42b is what keeps that length short enough for a first release.
+Issue 42a' needs a live processor and a real card, and takes days. Without a hold
+there is no renewal to keep alive, so nothing in the plan waits on the length of a
+challenge.

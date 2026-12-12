@@ -51,7 +51,7 @@ Every other part of the product behaves identically, so this is one branch at th
 
 Two product rules are scoped to funded challenges:
 
-- The maximum duration, since there is no hold to keep alive.
+- The maximum duration, since there is no saved card to charge and no gap to bound.
 - Emergency Recovery, which is neither offered nor consumed, because there is nothing to recover and a once-in-a-lifetime allowance should not be spendable on a challenge that costs nothing to fail.
 
 Running a challenge at zero stake is worth doing on its own.
@@ -61,9 +61,10 @@ A commitment means something without money behind it, and someone should be able
 
 A challenge with a deposit is rejected at creation if its projected end date falls more than 90 days after funding.
 
-Card holds expire and must be renewed periodically for the length of the challenge.
-Every renewal is another chance for a card to decline, so a longer challenge carries a higher chance of ending up unsecured.
-A year is a limit on that accumulated risk rather than a technical boundary.
+The first release saves a card at funding and charges it only if the challenge fails, with no hold in between.
+The longer the gap between saving the card and charging it, the likelier the charge is to fail, because the card may be replaced or the money spent.
+The cap limits that gap.
+It is a product choice and not a technical boundary, and a later release that adds holds and renewal may lengthen it.
 
 The limit is on the plan, and it is the only bound on a funded challenge's length in the first release.
 Pausing is not in the first release, so nothing extends a challenge past its projected end date.
@@ -76,9 +77,9 @@ Setting up a challenge is one sitting.
 Nothing is saved until the deposit is authorized, so leaving the app partway through discards the configuration.
 
 1. User configures the challenge and reviews the projected end date.
-2. User commits the deposit. The full amount is placed on hold against their card and stays held for the duration. Nothing is charged. A user who set no deposit skips this step and the challenge starts at once.
+2. User commits the deposit. The card is saved and verified, and no money is reserved or charged. A user who set no deposit skips this step and the challenge starts at once.
 3. On every active task day, the user opens the app and keeps it open until both daily checks pass.
-4. All required task days pass both checks, so the hold is released and nothing was ever charged.
+4. All required task days pass both checks, so nothing was ever charged.
 5. Either check is missing at a deadline, so the challenge ends. If the account still holds its Emergency Recovery, nothing is charged while that offer stands. Otherwise the deposit is charged and forfeited.
 
 It is all or nothing. There is no partial forfeit.
@@ -217,6 +218,15 @@ The rules for changing time zone mid-challenge must be shown before the user sta
 
 ## Deposit and Forfeiture
 
+> **First release: no hold, no renewal.** The first release does not place a hold, so the rest of this section describes a later release where it says hold or renewal.
+> When the challenge is funded the card is saved and verified, and no money is reserved or charged.
+> A forfeit is collected by charging that saved card at the moment the challenge fails.
+> A successful user is never charged, and there is nothing to release.
+> The user can spend the money meanwhile, and the card can be cancelled, so a charge can be declined.
+> A declined charge is retried and the user is asked to update their card.
+> If it still fails, the forfeit is recorded as uncollected, and the challenge is not affected.
+> The app must say plainly before funding that no money is reserved and that the card is charged only on failure.
+
 The deposit is placed on hold against the user's card when the challenge is funded.
 The money never leaves their account, but it is reserved against their available balance and cannot be spent elsewhere.
 There is no early release.
@@ -225,6 +235,8 @@ On success the hold is released and the user is never charged anything.
 The deposit is only ever collected from someone who fails.
 
 ### Keeping the hold alive
+
+> Not in the first release. There is no hold to keep alive.
 
 Card holds expire, typically after 7 to 30 days depending on the card, so the app renews the hold for as long as the challenge runs.
 
